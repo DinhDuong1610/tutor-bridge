@@ -6,11 +6,15 @@ import { preloadRoutes } from "@/shared/test/preloadRoutes";
 
 // The root layout waits for Be Vietnam Pro (#95). Only the loading result is replaced here; the
 // route tree in src/app is the real one, as in navigation.test.tsx.
-// #123: compile the route tree before the first test, with its own timeout.
-beforeAll(preloadRoutes, 120_000);
-
 jest.mock("expo-font", () => ({ ...jest.requireActual("expo-font"), useFonts: jest.fn() }));
 const mockedUseFonts = jest.mocked(useFonts);
+
+// #123: compile and render the route tree once before the first test, with its own timeout. That render
+// goes through the root layout, so the mock answers "loaded" for it; beforeEach resets it for each test.
+beforeAll(async () => {
+  mockedUseFonts.mockReturnValue([true, null]);
+  await preloadRoutes();
+}, 120_000);
 
 beforeEach(() => {
   clearStore();

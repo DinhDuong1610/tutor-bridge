@@ -186,6 +186,29 @@ describe("PH09 Danh sách đề nghị", () => {
     expect(onFindTutors).toHaveBeenCalled();
   });
 
+  it("a later page that fails stops the reading of pages until the parent asks again (Codex, #277)", async () => {
+    // Page 1 has a next page; page 2 answers 429 after a short delay, as a real server would.
+    api = routes([], {
+      "GET /me/offers": async (request) => {
+        if (!new URL(request.url).searchParams.get("cursor")) {
+          return json(200, { items: [offer(LAN)], nextCursor: "next-page-cursor-0001" });
+        }
+        await new Promise((resolve) => setTimeout(resolve, 30));
+        return problem(429, "RATE_LIMITED", "Bạn thao tác quá nhanh. Vui lòng thử lại sau.");
+      },
+    });
+    await renderList();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    });
+
+    const laterPages = api.requests.filter((r) => r.method === "GET" && new URL(r.url).searchParams.get("cursor"));
+    expect(laterPages).toHaveLength(1);
+    // The list is not shown half read: the screen offers to read it again.
+    expect(screen.queryByText(`Nhu cầu: ${GOAL}`)).toBeNull();
+    expect(screen.getByRole("button", { name: "Thử lại" })).toBeTruthy();
+  });
+
   it("back from a cancel, it names the offer that was cancelled", async () => {
     const cancelled = offer(LAN, { state: "CANCELLED", reasonCode: "PARENT_CANCELLED", revision: 2 });
     api = routes([cancelled]);

@@ -62,7 +62,7 @@ function offer(tutorId: string, extra: Partial<Offer> = {}): Offer {
 const withEtag = (body: unknown, revision: number) =>
   new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json", ETag: `"${revision}"` } });
 
-function routes(offers: Offer[], extra: Record<string, (request: Request) => Response> = {}) {
+function routes(offers: Offer[], extra: Record<string, (request: Request) => Response | Promise<Response>> = {}) {
   return mockApi({
     "GET /me/offers": () => json(200, { items: offers, nextCursor: null }),
     "GET /needs/{needId}": () => withEtag(need, 2),

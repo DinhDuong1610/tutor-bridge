@@ -69,10 +69,12 @@ export function useNeedOffers(needId: string) {
       call(api.GET("/me/offers", { params: { query: { limit: PAGE_LIMIT, ...(pageParam ? { cursor: pageParam } : {}) } } })),
     getNextPageParam: (page) => page.nextCursor,
   });
-  const { hasNextPage, isFetchingNextPage, fetchNextPage } = query;
+  const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = query;
   useEffect(() => {
-    if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+    // A page that failed stops the reading: hasNextPage stays true, and fetching again on every settle would
+    // bypass the retry and backoff of reads (Codex, #277). "Thử lại" (refetch) reads every page again.
+    if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage();
+  }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
   const offers = query.data?.pages.flatMap((page) => page.items).filter((offer) => offer.needId === needId);
   return { ...query, offers: hasNextPage ? undefined : offers };
 }

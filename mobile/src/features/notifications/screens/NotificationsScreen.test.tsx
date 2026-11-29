@@ -335,6 +335,32 @@ describe("COM01 Hộp thông báo", () => {
       expect(posts(server)).toHaveLength(1);
     });
 
+    it("after an unknown outcome, opens the parent's offer once when 'Thử lại' with the same key is confirmed", async () => {
+      let attempts = 0;
+      server = mockApi({
+        "GET /me/notifications": () => page([REPLIED]),
+        "POST /notifications/{notificationId}/read": () => {
+          attempts += 1;
+          return attempts === 1 ? Promise.reject(new TypeError("Network request failed")) : markedRead(REPLIED);
+        },
+      });
+      const onOpenOffer = jest.fn();
+      await renderInbox("PARENT", jest.fn(), onOpenOffer);
+      await screen.findByText("Gia sư đã trả lời đề nghị của bạn");
+
+      await press("Gia sư đã trả lời đề nghị của bạn, Chưa đọc, 09:15 18/11/2026");
+      await screen.findByText(/Chưa rõ kết quả/);
+      expect(onOpenOffer).not.toHaveBeenCalled();
+
+      await press("Thử lại");
+
+      await waitFor(() => expect(onOpenOffer).toHaveBeenCalledWith(REPLIED.targetId));
+      expect(onOpenOffer).toHaveBeenCalledTimes(1);
+      const keys = posts(server).map((r) => r.headers.get("Idempotency-Key"));
+      expect(keys).toHaveLength(2);
+      expect(keys[1]).toBe(keys[0]);
+    });
+
     it("opens the parent's offer of a notification already read without sending anything", async () => {
       server = mockApi({ "GET /me/notifications": () => page([EXPIRED]) });
       const onOpenOffer = jest.fn();

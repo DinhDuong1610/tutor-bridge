@@ -50,6 +50,66 @@ describe("COM01 routes", () => {
     expect(await screen.findByText("Bạn có đề nghị nhận lớp mới")).toBeOnTheScreen();
   });
 
+  // Fake class of the notification's target, as CL01 reads it.
+  const CLASS = {
+    id: INBOX.items[0].targetId,
+    studentId: "7c2e9a14-3b6d-4f8e-a1c5-2d4b6e8f0a13",
+    studentDisplayName: "Minh An",
+    tutorId: "2d9e6b50-4c73-4caf-9c65-8f3b2e4d1032",
+    revision: 1,
+    state: "ACTIVE",
+    priceVndSession: 375000,
+    durationMinutes: 90,
+    effectiveGoalVersionId: "4f108d72-6e95-4ecb-9e87-a14d406f3254",
+    goal: "Củng cố hằng đẳng thức.",
+  };
+  const classReads = {
+    "GET /classes/{classId}": () => json(200, CLASS),
+    "GET /classes/{classId}/sessions": () => json(200, { items: [], nextCursor: null }),
+  };
+
+  it("marks the parent's class notification read, opens CL01 with the class, and comes back to the inbox", async () => {
+    server = mockApi({
+      "GET /me/notifications": () => json(200, INBOX),
+      "POST /notifications/{notificationId}/read": () => json(200, { ...INBOX.items[0], read: true }),
+      ...classReads,
+      "GET /students": () =>
+        json(200, { items: [{ id: CLASS.studentId, displayName: "Minh An", grade: 8, revision: 1, shortGoal: "" }], nextCursor: null }),
+      "GET /tutors/{tutorId}/public-profile": () => json(404, {}),
+    });
+    storeSession(fakeSession("PARENT"));
+    await renderRouter("./src/app", { initialUrl: "/parent/notifications" });
+
+    await act(async () =>
+      fireEvent.press(await screen.findByRole("button", { name: "Lớp học đã được chốt, Chưa đọc, 21:02 17/11/2026" })),
+    );
+
+    expect(await screen.findByText(CLASS.goal)).toBeOnTheScreen();
+    expect(screen).toHavePathname(`/parent/classes/${CLASS.id}`);
+    expect(server.requests.filter((r) => r.method === "POST")).toHaveLength(1);
+
+    await act(async () => fireEvent.press(screen.getByRole("button", { name: "Quay lại" })));
+    expect(screen).toHavePathname("/parent/notifications");
+  });
+
+  it("opens the tutor's class on CL01 from a class notification already read, without marking it", async () => {
+    server = mockApi({
+      "GET /me/notifications": () => json(200, { ...INBOX, items: [{ ...INBOX.items[0], read: true }] }),
+      ...classReads,
+    });
+    storeSession(fakeSession("TUTOR"));
+    await renderRouter("./src/app", { initialUrl: "/tutor/notifications" });
+
+    await act(async () =>
+      fireEvent.press(await screen.findByRole("button", { name: "Lớp học đã được chốt, Đã đọc, 21:02 17/11/2026" })),
+    );
+
+    expect(await screen.findByText(CLASS.goal)).toBeOnTheScreen();
+    expect(screen).toHavePathname(`/tutor/classes/${CLASS.id}`);
+    expect(server.requests.filter((r) => r.method === "POST")).toHaveLength(0);
+    expect(server.unexpected).toEqual([]);
+  });
+
   it("ends the session on a 401", async () => {
     server = mockApi({
       "GET /me/notifications": () => problem(401, "AUTHENTICATION_REQUIRED", "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."),

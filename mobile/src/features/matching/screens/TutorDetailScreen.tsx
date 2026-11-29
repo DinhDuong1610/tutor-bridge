@@ -24,6 +24,8 @@ type Props = {
   /** Another child chosen in the switcher: the run is this child's need's, so the screen is left (as PH06). */
   onOtherChild: () => void;
   onManageStudents: () => void;
+  /** The clock, so a test can pass the run's expiry. */
+  now?: () => Date;
 };
 
 /**
@@ -32,7 +34,7 @@ type Props = {
  * contact or evidence (BR07). The current public profile is read too, so a profile hidden or changed since the
  * run shows "Không còn khả dụng" instead of terms that no longer hold.
  */
-export function TutorDetailScreen({ tutorId, runId, needId, onBack, onOtherChild, onManageStudents }: Props) {
+export function TutorDetailScreen({ tutorId, runId, needId, onBack, onOtherChild, onManageStudents, now = () => new Date() }: Props) {
   const run = useMatchingRun(runId);
   const current = useTutorPublic(tutorId);
   const need = useNeed(needId);
@@ -81,6 +83,7 @@ export function TutorDetailScreen({ tutorId, runId, needId, onBack, onOtherChild
             {available ? (
               <Detail
                 candidate={candidate}
+                expired={new Date(loaded.run.expiresAt).getTime() <= now().getTime()}
                 childName={child?.displayName ?? null}
                 durationMinutes={loaded.need.data.draft.durationMinutes ?? 0}
               />
@@ -102,12 +105,26 @@ export function TutorDetailScreen({ tutorId, runId, needId, onBack, onOtherChild
   );
 }
 
-function Detail({ candidate, childName, durationMinutes }: { candidate: Candidate; childName: string | null; durationMinutes: number }) {
+function Detail({
+  candidate,
+  expired,
+  childName,
+  durationMinutes,
+}: {
+  candidate: Candidate;
+  expired: boolean;
+  childName: string | null;
+  durationMinutes: number;
+}) {
   const { tutor } = candidate;
   const verified = verifiedLabels(tutor.verificationScopes);
   // "Gửi đề nghị" comes with PH08 in #72 (Đính, #71, 28/11/2026): no bar until then.
   return (
     <ScrollView contentContainerStyle={styles.content}>
+      {/* The run is past expiresAt: kept for reference, as PH06 shows it (Huy, #275). */}
+      {expired ? (
+        <Notice tone="warning" message="Kết quả này đã cũ. Tìm lại để có danh sách theo giá và lịch hiện tại." />
+      ) : null}
       <Text accessibilityRole="header" style={styles.name}>
         {tutor.displayName}
       </Text>

@@ -30,8 +30,8 @@ describe("COM01 Hộp thông báo", () => {
   let server: ReturnType<typeof mockApi>;
   afterEach(() => server.restore());
 
-  const renderInbox = (role: "PARENT" | "TUTOR" = "PARENT") =>
-    renderScreen(<NotificationsScreen role={role} />, { session: fakeSession(role) });
+  const renderInbox = (role: "PARENT" | "TUTOR" = "PARENT", onOpenClass?: (classId: string) => void) =>
+    renderScreen(<NotificationsScreen role={role} onOpenClass={onOpenClass} />, { session: fakeSession(role) });
 
   it("shows the parent's notifications newest first, with words for unread, not colour alone", async () => {
     server = mockApi({ "GET /me/notifications": () => page([REPLIED, CLASS, EXPIRED]) });
@@ -55,7 +55,7 @@ describe("COM01 Hộp thông báo", () => {
     expect(server.unexpected).toEqual([]);
   });
 
-  it("uses the tutor's wording, with temporary words where Figma has none (TBD on #74)", async () => {
+  it("uses the tutor's wording, with Đính's words where Figma has none (#74, 28/11/2026)", async () => {
     server = mockApi({
       "GET /me/notifications": () =>
         page([
@@ -71,8 +71,9 @@ describe("COM01 Hộp thông báo", () => {
     expect(await screen.findByText("Bạn có đề nghị nhận lớp mới")).toBeOnTheScreen();
     expect(screen.getByText("Phụ huynh đã hủy một đề nghị")).toBeOnTheScreen();
     expect(screen.getByText("Lớp học đã được chốt")).toBeOnTheScreen();
-    expect(screen.getByText("Một đề nghị đã hết hạn")).toBeOnTheScreen();
-    expect(screen.getByText("Có cập nhật mới")).toBeOnTheScreen();
+    expect(screen.getByText("Một đề nghị nhận lớp đã hết hạn")).toBeOnTheScreen();
+    // An event type the app does not know still shows, and can still be marked read.
+    expect(screen.getByText("Bạn có thông báo mới")).toBeOnTheScreen();
   });
 
   it("shows the empty state", async () => {
@@ -244,5 +245,74 @@ describe("COM01 Hộp thông báo", () => {
     const keys = posts(server).map((r) => r.headers.get("Idempotency-Key"));
     expect(keys).toHaveLength(2);
     expect(keys[1]).not.toBe(keys[0]);
+  });
+  describe("opening leads to the class (COM01: mark read, then CL01)", () => {
+    const CLASS_READ = { ...CLASS, read: true };
+
+    it("marks a class notification read, then opens its class once the server confirms", async () => {
+      let confirm: () => void = () => undefined;
+      server = mockApi({
+        "GET /me/notifications": () => page([CLASS]),
+        "POST /notifications/{notificationId}/read": () =>
+          new Promise<Response>((resolve) => (confirm = () => resolve(markedRead(CLASS)))),
+      });
+      const onOpenClass = jest.fn();
+      await renderInbox("PARENT", onOpenClass);
+      await screen.findByText("Lớp học đã được chốt");
+
+      await press("Lớp học đã được chốt, Chưa đọc, 21:02 17/11/2026");
+      expect(await screen.findByText("Đang gửi…")).toBeOnTheScreen();
+      expect(onOpenClass).not.toHaveBeenCalled();
+
+      await act(async () => confirm());
+
+      await waitFor(() => expect(onOpenClass).toHaveBeenCalledWith(CLASS.targetId));
+      expect(onOpenClass).toHaveBeenCalledTimes(1);
+      expect(posts(server)).toHaveLength(1);
+    });
+
+    it("opens the class of a notification already read without sending anything", async () => {
+      server = mockApi({ "GET /me/notifications": () => page([CLASS_READ, EXPIRED]) });
+      const onOpenClass = jest.fn();
+      await renderInbox("TUTOR", onOpenClass);
+      await screen.findByText("Lớp học đã được chốt");
+
+      await press("Lớp học đã được chốt, Đã đọc, 21:02 17/11/2026");
+
+      expect(onOpenClass).toHaveBeenCalledWith(CLASS.targetId);
+      expect(posts(server)).toHaveLength(0);
+      // An offer has no screen to open yet (PH09, GS05): read, it is not a button.
+      expect(screen.queryByRole("button", { name: /Một đề nghị nhận lớp đã hết hạn/ })).toBeNull();
+    });
+
+    it("only marks an offer notification read: it opens nothing yet", async () => {
+      server = mockApi({
+        "GET /me/notifications": () => page([REPLIED]),
+        "POST /notifications/{notificationId}/read": () => markedRead(REPLIED),
+      });
+      const onOpenClass = jest.fn();
+      await renderInbox("PARENT", onOpenClass);
+      await screen.findByText("Gia sư đã trả lời đề nghị của bạn");
+
+      await press("Gia sư đã trả lời đề nghị của bạn, Chưa đọc, 09:15 18/11/2026");
+
+      expect(await screen.findByText("Đã đọc, 09:15 18/11/2026")).toBeOnTheScreen();
+      expect(onOpenClass).not.toHaveBeenCalled();
+    });
+
+    it("stays on the inbox when the mark is refused or in doubt", async () => {
+      server = mockApi({
+        "GET /me/notifications": () => page([CLASS]),
+        "POST /notifications/{notificationId}/read": () => problem(403, "ACCESS_UNAVAILABLE", "Không có quyền"),
+      });
+      const onOpenClass = jest.fn();
+      await renderInbox("PARENT", onOpenClass);
+      await screen.findByText("Lớp học đã được chốt");
+
+      await press("Lớp học đã được chốt, Chưa đọc, 21:02 17/11/2026");
+
+      expect(await screen.findByText("Bạn không còn quyền xem nội dung này.")).toBeOnTheScreen();
+      expect(onOpenClass).not.toHaveBeenCalled();
+    });
   });
 });

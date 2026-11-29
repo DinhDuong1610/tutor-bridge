@@ -58,3 +58,7 @@ Nguyên văn trong Figma; câu chung lấy từ [04](../04-trang-thai-cau-chu.md
 
 - TBD: eventType là chuỗi tự do: bảng eventType sang câu chữ là đề xuất.
 - TBD: Thông báo "kết quả xác minh" có trong Lát 1 không.
+- Câu Figma không có, Đính chốt ngày 28/11/2026 (#74):
+  - gia sư nhận `OFFER_EXPIRED`: "Một đề nghị nhận lớp đã hết hạn" (phụ huynh vẫn dùng câu Figma "Một đề nghị của bạn đã hết hạn");
+  - `eventType` app chưa biết: "Bạn có thông báo mới". Vẫn hiện và vẫn đánh dấu đã đọc được, không ẩn.
+- Mở thông báo (29/11/2026): thông báo của lớp (`targetType` `CLASS`) đánh dấu đã đọc, máy chủ xác nhận xong thì mở CL01; thông báo đã đọc thì mở CL01 luôn. Đánh dấu bị từ chối hoặc chưa rõ kết quả thì ở lại hộp thư, như trước. Thông báo của đề nghị (`OFFER`) chỉ đánh dấu đã đọc cho tới khi PH09 (#72 PR 2) và GS05 có màn đọc một đề nghị.

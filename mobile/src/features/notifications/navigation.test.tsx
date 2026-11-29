@@ -50,6 +50,25 @@ describe("COM01 routes", () => {
     expect(await screen.findByText("Bạn có đề nghị nhận lớp mới")).toBeOnTheScreen();
   });
 
+  it("opens the tutor's class on CL01 from a class notification already read", async () => {
+    const CLASS_ID = INBOX.items[0].targetId;
+    server = mockApi({
+      "GET /me/notifications": () => json(200, { ...INBOX, items: [{ ...INBOX.items[0], read: true }] }),
+      "GET /classes/{classId}": () => problem(404, "CLASS_NOT_FOUND", "Không tìm thấy lớp."),
+      "GET /classes/{classId}/sessions": () => json(200, { items: [], nextCursor: null }),
+    });
+    storeSession(fakeSession("TUTOR"));
+    await renderRouter("./src/app", { initialUrl: "/tutor/notifications" });
+
+    await act(async () =>
+      fireEvent.press(await screen.findByRole("button", { name: "Lớp học đã được chốt, Đã đọc, 21:02 17/11/2026" })),
+    );
+
+    expect(screen).toHavePathname(`/tutor/classes/${CLASS_ID}`);
+    // CL01 reads the class itself; the server decides whether this reader still may see it.
+    expect(await screen.findByRole("header", { name: "Chi tiết lớp" })).toBeOnTheScreen();
+  });
+
   it("ends the session on a 401", async () => {
     server = mockApi({
       "GET /me/notifications": () => problem(401, "AUTHENTICATION_REQUIRED", "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."),

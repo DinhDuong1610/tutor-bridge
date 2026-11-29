@@ -18,13 +18,13 @@ const TITLES: Record<InboxRole, ReadonlyMap<string, string>> = {
     ["OFFER_SENT", "Bạn có đề nghị nhận lớp mới"],
     ["OFFER_CANCELLED", "Phụ huynh đã hủy một đề nghị"],
     ["CLASS_CREATED", "Lớp học đã được chốt"],
-    // TBD (asked Đính on #74): Figma has no tutor wording for an expired offer. Temporary, Huy 25/11/2026.
-    ["OFFER_EXPIRED", "Một đề nghị đã hết hạn"],
+    // Figma has no tutor wording for an expired offer: Đính chose this one, in the tutor's voice (#74, 28/11/2026).
+    ["OFFER_EXPIRED", "Một đề nghị nhận lớp đã hết hạn"],
   ]),
 };
 
-// TBD (asked Đính on #74): wording for an event type the app does not know yet. Temporary, Huy 25/11/2026.
-export const UNKNOWN_EVENT_TITLE = "Có cập nhật mới";
+// An event type the app does not know yet still shows and can be marked read (Đính, #74, 28/11/2026).
+export const UNKNOWN_EVENT_TITLE = "Bạn có thông báo mới";
 
 export function eventTitle(role: InboxRole, eventType: string): string {
   return TITLES[role].get(eventType) ?? UNKNOWN_EVENT_TITLE;

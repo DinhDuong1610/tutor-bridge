@@ -44,11 +44,11 @@ Cập nhật khi đổi trạng thái. **Chưa vẽ** → **Nháp** → **Đã d
 | AUTH05 | Đặt lại mật khẩu | Android | F01 | TB-10 | Đã duyệt v2 (bỏ ô nhập lại, Q9 #91) | [11:673](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=11-673) (section), [đặc tả](screens/AUTH05.md) |
 | AUTH06 | Bảo mật và quản lý phiên | Android | F01 | TB-10 | Đã duyệt v2 Xưởng hình giấy (#278), code ở PR 2a | [12:1287](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=12-1287) (section), [đặc tả](screens/AUTH06.md) |
 | COM01 | Hộp thông báo | Android | Chung | #74 | Đã duyệt v1, TBD còn mở | [38:475](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=38-475) (section), [đặc tả](screens/COM01.md) |
-| PH01 | Trang chủ phụ huynh | Android | F02 | TB-14 | Đã duyệt v1 | [18:871](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=18-871) (section), [đặc tả](screens/PH01.md) |
+| PH01 | Trang chủ phụ huynh | Android | F02 | TB-14 | Đã duyệt v2 Xưởng hình giấy (#278), code ở PR 3 | [18:871](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=18-871) (section), [đặc tả](screens/PH01.md) |
 | PH02 | Hồ sơ các con | Android | F01 | #67 | Đã duyệt v2 Xưởng hình giấy (#278), code ở PR 2b | [15:1418](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=15-1418) (section), [đặc tả](screens/PH02.md) |
-| PH03 | Danh sách và phiên bản nhu cầu | Android | F02 | #70 | Đã duyệt v1 | [29:2132](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=29-2132) (section), [đặc tả](screens/PH03.md) |
-| PH04 | Nhập nhu cầu học kèm | Android | F02 | #70 | Đã duyệt v1 | [28:2600](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=28-2600) (section), [đặc tả](screens/PH04.md) |
-| PH05 | Xem lại và xác nhận nhu cầu | Android | F02 | #70 | Đã duyệt v1 | [29:2652](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=29-2652) (section), [đặc tả](screens/PH05.md) |
+| PH03 | Danh sách và phiên bản nhu cầu | Android | F02 | #70 | Đã duyệt v2 Xưởng hình giấy (#278), code ở PR 3 | [29:2132](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=29-2132) (section), [đặc tả](screens/PH03.md) |
+| PH04 | Nhập nhu cầu học kèm | Android | F02 | #70 | Đã duyệt v2 Xưởng hình giấy (#278), code ở PR 3 | [28:2600](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=28-2600) (section), [đặc tả](screens/PH04.md) |
+| PH05 | Xem lại và xác nhận nhu cầu | Android | F02 | #70 | Đã duyệt v2 Xưởng hình giấy (#278), code ở PR 3 | [29:2652](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=29-2652) (section), [đặc tả](screens/PH05.md) |
 | PH06 | Kết quả và so sánh gia sư | Android | F02 | #71 | Đã duyệt v1 | [30:3029](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=30-3029) (section), [đặc tả](screens/PH06.md) |
 | PH07 | Chi tiết gia sư công khai | Android | F02 | #71 | Đã duyệt v1 | [31:2731](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=31-2731) (section), [đặc tả](screens/PH07.md) |
 | PH08 | Xem lại và gửi đề nghị | Android | F02 | #72 | Đã duyệt v1 | [31:3916](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=31-3916) (section), [đặc tả](screens/PH08.md) |

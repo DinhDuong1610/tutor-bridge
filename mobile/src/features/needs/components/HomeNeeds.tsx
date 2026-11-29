@@ -1,7 +1,9 @@
 import { StyleSheet, Text, View } from "react-native";
 import { useStudentCalendar } from "@/features/calendar/api";
 import { Button } from "@/shared/ui/Button";
+import { PaperCard } from "@/shared/ui/PaperCard";
 import { QueryBody } from "@/shared/ui/QueryScreen";
+import { SectionHeader } from "@/shared/ui/SectionHeader";
 import { colors, spacing, typography } from "@/shared/ui/theme";
 import { useNeeds } from "../api";
 import { knownFreeTime } from "../freeTime";
@@ -32,7 +34,7 @@ export function HomeNeeds({ student, onCreateNeed, onContinueNeed }: Props) {
         const loaded: Need[] = data.pages.flatMap((page) => page.items);
         if (loaded.length === 0) {
           return (
-            <View style={styles.block}>
+            <PaperCard>
               <Text accessibilityRole="header" style={styles.heading}>
                 {`${student.displayName} chưa có nhu cầu học kèm.`}
               </Text>
@@ -40,7 +42,7 @@ export function HomeNeeds({ student, onCreateNeed, onContinueNeed }: Props) {
                 Nhập mục tiêu, ngân sách mỗi buổi và giờ rảnh của con. Hệ thống lọc gia sư đáp ứng đủ điều kiện để bạn chọn.
               </Text>
               <Button title="Tạo nhu cầu học kèm" onPress={onCreateNeed} />
-            </View>
+            </PaperCard>
           );
         }
         // A child has at most one need that is not closed (#16 Q4).
@@ -48,9 +50,8 @@ export function HomeNeeds({ student, onCreateNeed, onContinueNeed }: Props) {
         if (!draft) return null;
         return (
           <View style={styles.block}>
-            <Text accessibilityRole="header" style={styles.heading}>
-              Việc đang chờ
-            </Text>
+            {/* v2 ruled section heading (Figma 139:1092, #278). */}
+            <SectionHeader title="Việc đang chờ" />
             <NeedCardView card={homeDraftCard(draft, freeTime)} onAction={(action) => action.kind === "edit" && onContinueNeed(action.needId)} />
           </View>
         );

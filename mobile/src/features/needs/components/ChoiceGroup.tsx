@@ -1,14 +1,15 @@
 import { Controller, type Control, type FieldValues, type Path } from "react-hook-form";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Icon } from "@/shared/ui/Icon";
-import { colors, minTouchSize, radius, spacing, typography } from "@/shared/ui/theme";
+import { colors, minTouchSize, radius, shadows, spacing, typography } from "@/shared/ui/theme";
 
 type Option = { value: string; label: string };
 
 /**
  * Figma `ChoiceGroup` (`03-thanh-phan.md`, PH04): one of a few fixed values side by side, such as 60, 90 or
- * 120 minutes. The chosen one has a check mark and a tinted surface, and is announced as checked, so the
- * choice is never shown by color alone (`02`). Each choice is at least 48 points high; at 200% text they wrap.
+ * 120 minutes. v2 (Figma 146:1126, #278): the chosen one is a filled `primary` paper chip with a check mark,
+ * and is announced as checked, so the choice is never shown by color alone (`02`). Each choice is at least
+ * 48 points high; at 200% text they wrap.
  */
 export function ChoiceGroup<T extends FieldValues>({
   control,
@@ -42,7 +43,7 @@ export function ChoiceGroup<T extends FieldValues>({
                   onPress={() => field.onChange(option.value)}
                   style={[styles.choice, selected && styles.selected]}
                 >
-                  {selected ? <Icon name="check" color={colors.primary} size={16} /> : null}
+                  {selected ? <Icon name="check" color={colors.onPrimary} size={16} /> : null}
                   <Text style={[styles.text, selected && styles.selectedText]}>{option.label}</Text>
                 </Pressable>
               );
@@ -70,11 +71,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: radius.sm,
-    backgroundColor: colors.background,
+    borderRadius: radius.md,
+    backgroundColor: colors.card,
   },
-  selected: { borderWidth: 2, borderColor: colors.primary, backgroundColor: colors.infoSurface },
+  // onPrimary on primary: 5.37:1. The paper edge of the tactile button marks it as raised.
+  selected: { borderColor: colors.primary, backgroundColor: colors.primary, boxShadow: shadows.tactilePrimary },
   text: { ...typography.body, color: colors.text },
-  selectedText: { ...typography.bodyStrong, color: colors.primary },
+  selectedText: { ...typography.bodyStrong, color: colors.onPrimary },
   hint: { ...typography.caption, color: colors.textMuted },
 });

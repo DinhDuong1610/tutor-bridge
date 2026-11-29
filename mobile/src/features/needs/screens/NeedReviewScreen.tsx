@@ -9,6 +9,7 @@ import { CommandStatus } from "@/shared/ui/CommandStatus";
 import { ConfirmSheet } from "@/shared/ui/ConfirmSheet";
 import { CycleStrip } from "@/shared/ui/CycleStrip";
 import { Notice } from "@/shared/ui/Notice";
+import { PaperCard } from "@/shared/ui/PaperCard";
 import { QueryBody, QueryScreen, type QueryState } from "@/shared/ui/QueryScreen";
 import { StickyActionBar } from "@/shared/ui/StickyActionBar";
 import { colors, spacing, typography } from "@/shared/ui/theme";
@@ -127,15 +128,16 @@ function Review({
                 />
               ) : null}
               <Text style={styles.body}>Kiểm tra lại trước khi tìm gia sư. Đây là bản đang lưu trên hệ thống.</Text>
-              <View>
+              {/* v2 ConfirmationTicket (Figma 151:1099, #278): the saved version on one paper card. */}
+              <PaperCard style={styles.ticket}>
                 <Row label="Cho con" value={child ? `${child.displayName}, lớp ${child.grade}` : ""} />
                 <Row label="Phạm vi" value="Toán 8, đại số, học trực tuyến" />
                 <Row label="Mục tiêu" value={draft.goal ?? ""} />
                 {draft.durationMinutes && draft.frequencyPer7Days ? <Row label="Mỗi buổi" value={sessionText(draft)} /> : null}
                 {draft.budgetVndSession && draft.durationMinutes ? <Row label="Ngân sách tối đa" value={budgetText(draft)} /> : null}
                 <Row label="Giờ con rảnh" value={weekText(week.available)} />
-                <Row label="Giờ ưu tiên" value={weekText(week.preferred)} />
-              </View>
+                <Row label="Giờ ưu tiên" value={weekText(week.preferred)} last />
+              </PaperCard>
               {draft.frequencyPer7Days && draft.cycleStartDate ? (
                 <CycleStrip
                   heading={cycleText({ frequencyPer7Days: draft.frequencyPer7Days, cycleStartDate: draft.cycleStartDate })}
@@ -178,9 +180,9 @@ function Review({
 }
 
 /** One line of the review: a small label over its value, as the approved frame lists them. */
-function Row({ label, value }: { label: string; value: string }) {
+function Row({ label, value, last = false }: { label: string; value: string; last?: boolean }) {
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, last && styles.lastRow]}>
       <Text style={styles.label}>{label}</Text>
       <Text style={styles.value}>{value}</Text>
     </View>
@@ -191,7 +193,9 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   content: { gap: spacing.lg, paddingBottom: spacing.lg },
   body: { ...typography.body, color: colors.textMuted },
+  ticket: { gap: 0, paddingVertical: spacing.xs },
   row: { gap: spacing.xs, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider },
+  lastRow: { borderBottomWidth: 0 },
   label: { ...typography.caption, color: colors.textMuted },
   value: { ...typography.body, color: colors.text },
 });

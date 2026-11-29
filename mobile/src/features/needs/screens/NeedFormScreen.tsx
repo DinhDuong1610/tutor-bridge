@@ -398,8 +398,8 @@ function NeedForm({
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  // v2 PH04 (Figma 88:205, #278): the fields grouped on paper cards, 14 apart.
-  form: { gap: 14, paddingBottom: spacing.lg },
+  // v2 PH04 (Figma 88:205, #278): the fields grouped on paper cards.
+  form: { gap: spacing.md, paddingBottom: spacing.lg },
   child: { gap: spacing.xs },
   section: { gap: spacing.sm },
   label: { ...typography.label, color: colors.text },

@@ -312,7 +312,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     gap: spacing.xs,
     paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
+    paddingVertical: spacing.xs / 2,
     borderRadius: radius.full,
     backgroundColor: colors.successSurface,
   },

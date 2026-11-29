@@ -348,10 +348,10 @@ describe("NavigationBar", () => {
     expect(screen.getByRole("tab", { name: "Thông báo, 2 thông báo chưa đọc" })).toBeOnTheScreen();
   });
 
-  it("draws the badge count Regular 11/16 and pads the bar 12 above and 16 below (Figma 8:232, #95)", async () => {
+  it("draws the badge count SemiBold 11/16 (PC / Micro, #278) and pads the bar 12 above and 16 below (Figma 8:232, #95)", async () => {
     await render(wrap(<NavigationBar tabs={TABS} selectedKey="home" onSelect={() => undefined} />));
 
-    expect(screen.getByText("2", { includeHiddenElements: true })).toHaveStyle({ fontFamily: fonts.regular, fontSize: 11, lineHeight: 16 });
+    expect(screen.getByText("2", { includeHiddenElements: true })).toHaveStyle({ fontFamily: fonts.semiBold, fontSize: 11, lineHeight: 16 });
     // The tablist View is not itself accessible, so it is reached as the parent of a tab.
     const bar = StyleSheet.flatten(screen.getByRole("tab", { name: "Tổng quan" }).parent?.props.style);
     // The test's safe area is 0 at the bottom, so the bottom padding is the Figma 16 alone.

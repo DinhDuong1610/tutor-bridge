@@ -6,6 +6,8 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ApiError, UnknownOutcomeError } from "@/shared/api/errors";
 import { Button, buttonStyle } from "./Button";
 import { CommandStatus } from "./CommandStatus";
+import { CycleStrip } from "./CycleStrip";
+import { SessionCard } from "./SessionCard";
 import { QueryScreen } from "./QueryScreen";
 import { NavigationBar, type NavigationTab } from "./NavigationBar";
 import { Notice } from "./Notice";
@@ -444,5 +446,49 @@ describe("TimeChip", () => {
 
     expect(screen.getByLabelText("18:00–19:30, đã có buổi, không sửa ở đây")).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
+  });
+});
+
+describe("CycleStrip (v2 CycleStampBoard 87:165, #278)", () => {
+  /** The stamp drawn around a session number: the nearest View above its text. */
+  const stampOf = (number: string) => {
+    let node = screen.getByText(number, { includeHiddenElements: true }).parent;
+    while (node && node.type !== "View") node = node.parent;
+    return node;
+  };
+
+  it("numbers the needed sessions across the weeks on dashed accent rings", async () => {
+    await render(<CycleStrip heading="8 buổi trong 28 ngày" caption="Giờ học đến cùng đề nghị." perWeek={2} />);
+
+    expect(screen.getByLabelText("Tuần 4, 2 buổi")).toBeOnTheScreen();
+    expect(screen.getByText("8", { includeHiddenElements: true })).toHaveStyle({ color: colors.primary });
+    expect(stampOf("8")).toHaveStyle({ borderStyle: "dashed", borderColor: colors.accent });
+  });
+
+  it("keeps the shapes of set, past and cancelled sessions and strikes a cancelled number", async () => {
+    await render(<CycleStrip heading="Lớp Toán 8" caption="" marks={[["past", "cancelled"], ["scheduled"], [], []]} />);
+
+    expect(screen.getByLabelText("Tuần 1, 2 buổi, 1 đã qua, 1 đã hủy")).toBeOnTheScreen();
+    expect(screen.getByText("2", { includeHiddenElements: true })).toHaveStyle({ textDecorationLine: "line-through" });
+    expect(stampOf("3")).toHaveStyle({ backgroundColor: colors.primary });
+  });
+});
+
+describe("SessionCard (v2 SessionTicketCard 87:18, #278)", () => {
+  const DATE = { weekday: "T5", day: "19", month: "Th11" };
+
+  it("draws a set session with a primary calendar band, readable as one button", async () => {
+    await render(<SessionCard variant="scheduled" date={DATE} time="18:00–19:30" detail="Buổi 1 trên 8" onPress={() => undefined} />);
+
+    expect(screen.getByRole("button", { name: "T5 19 Th11, 18:00–19:30. Buổi 1 trên 8. Đã chốt" })).toBeOnTheScreen();
+    expect(screen.getByText("T5", { includeHiddenElements: true })).toHaveStyle({ backgroundColor: colors.primary, color: colors.onPrimary });
+  });
+
+  it("gives a cancelled session a plain band and a struck time, not colour alone", async () => {
+    await render(<SessionCard variant="cancelled" date={DATE} time="18:00–19:30" detail="Buổi 1 trên 8" />);
+
+    expect(screen.getByText("T5", { includeHiddenElements: true })).toHaveStyle({ backgroundColor: colors.divider, color: colors.text });
+    expect(screen.getByText("18:00–19:30", { includeHiddenElements: true })).toHaveStyle({ textDecorationLine: "line-through" });
+    expect(screen.getByText("Đã hủy", { includeHiddenElements: true })).toBeTruthy();
   });
 });

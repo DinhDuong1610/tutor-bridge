@@ -1,7 +1,8 @@
 // COM01 Hộp thông báo (UC15, FR-41, TX30). Thiết kế: docs/design/ui/screens/COM01.md
-// TBD (Huy, 25/11/2026): mở thông báo chỉ đánh dấu đã đọc. Đi tới PH09, GS05, CL01 khi #72, #73 có màn hình.
+// Mở thông báo của lớp: đánh dấu đã đọc rồi tới CL01. Thông báo của đề nghị chỉ đánh dấu đã đọc cho tới khi
+// PH09 (#72 PR 2) và GS05 có màn hình đọc một đề nghị.
 import { formatDateTime } from "@tutorbridge/shared";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Button } from "@/shared/ui/Button";
 import { CommandStatus } from "@/shared/ui/CommandStatus";
@@ -14,13 +15,42 @@ import { eventTitle, type InboxRole } from "../eventTitle";
 const EMPTY = "Chưa có thông báo. Phản hồi đề nghị và lớp đã chốt sẽ hiện ở đây.";
 const NO_ACCESS = "Bạn không còn quyền xem nội dung này.";
 
-export function NotificationsScreen({ role }: { role: InboxRole }) {
+type Props = {
+  role: InboxRole;
+  /** CL01 of the class a notification is about; the server checks the reader's access again there. */
+  onOpenClass?: (classId: string) => void;
+};
+
+/** The class a notification leads to, or null when its screen is not there yet (offers: PH09, GS05). */
+export function classOf(notification: Notification): string | null {
+  return notification.targetType === "CLASS" ? notification.targetId : null;
+}
+
+export function NotificationsScreen({ role, onOpenClass }: Props) {
   const notifications = useNotifications();
   const markRead = useMarkNotificationRead();
   // The notification of the last mark, so a retry after an unknown outcome goes to the same one.
   const [markedId, setMarkedId] = useState<string | null>(null);
+  const [markedClass, setMarkedClass] = useState<string | null>(null);
+
+  // Once the server confirms the mark, go on to the class, once per confirmed mark. A mark that failed or is in
+  // doubt stays here with its message and retry, as before (COM01.md: mark read, then open).
+  const latestOpen = useRef(onOpenClass);
+  useEffect(() => {
+    latestOpen.current = onOpenClass;
+  });
+  const confirmed = markRead.state === "confirmed";
+  useEffect(() => {
+    if (confirmed && markedClass) latestOpen.current?.(markedClass);
+  }, [confirmed, markedClass]);
 
   function open(notification: Notification) {
+    const classId = classOf(notification);
+    if (notification.read) {
+      // Already read: nothing to mark, only the class to open.
+      if (classId) onOpenClass?.(classId);
+      return;
+    }
     if (markRead.state === "unknown") {
       if (notification.id === markedId) {
         void markRead.retry();
@@ -31,6 +61,7 @@ export function NotificationsScreen({ role }: { role: InboxRole }) {
       markRead.reset();
     }
     setMarkedId(notification.id);
+    setMarkedClass(classId);
     void markRead.submit(notification.id);
   }
 
@@ -60,6 +91,7 @@ export function NotificationsScreen({ role }: { role: InboxRole }) {
                 key={item.id}
                 notification={item}
                 title={eventTitle(role, item.eventType)}
+                opensClass={onOpenClass !== undefined && classOf(item) !== null}
                 disabled={markRead.state === "sending"}
                 onOpen={() => open(item)}
               />
@@ -82,14 +114,14 @@ export function NotificationsScreen({ role }: { role: InboxRole }) {
   );
 }
 
-type ItemProps = { notification: Notification; title: string; disabled: boolean; onOpen: () => void };
+type ItemProps = { notification: Notification; title: string; opensClass: boolean; disabled: boolean; onOpen: () => void };
 
 /**
  * Figma `NotificationItem`: unread has the tinted background, a dot, a heavier title and the words
- * "Chưa đọc", so the state never depends on colour alone. Only an unread item can be pressed until
- * opening leads to PH09, GS05 or CL01.
+ * "Chưa đọc", so the state never depends on colour alone. An unread item can be pressed to mark it read; a read
+ * one only when it leads to a class (CL01).
  */
-function NotificationItem({ notification, title, disabled, onOpen }: ItemProps) {
+function NotificationItem({ notification, title, opensClass, disabled, onOpen }: ItemProps) {
   const unread = !notification.read;
   const status = `${unread ? "Chưa đọc" : "Đã đọc"}, ${formatDateTime(notification.createdAt)}`;
   const content = (
@@ -102,7 +134,7 @@ function NotificationItem({ notification, title, disabled, onOpen }: ItemProps) 
     </>
   );
 
-  if (!unread) {
+  if (!unread && !opensClass) {
     return (
       <View accessible accessibilityLabel={`${title}, ${status}`} style={styles.item}>
         {content}
@@ -116,7 +148,7 @@ function NotificationItem({ notification, title, disabled, onOpen }: ItemProps) 
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onOpen}
-      style={({ pressed }) => [styles.item, styles.itemUnread, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.item, unread && styles.itemUnread, pressed && styles.pressed]}
     >
       {content}
     </Pressable>

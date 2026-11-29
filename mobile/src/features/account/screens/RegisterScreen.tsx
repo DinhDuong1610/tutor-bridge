@@ -1,14 +1,16 @@
 // AUTH01 Đăng ký và chọn vai trò (UC01, FR-01)
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { StyleSheet, Text } from "react-native";
 import { useServerErrors } from "@/shared/form/serverErrors";
 import { Button } from "@/shared/ui/Button";
 import { CommandStatus } from "@/shared/ui/CommandStatus";
+import { LinkButton } from "@/shared/ui/LinkButton";
 import { Notice } from "@/shared/ui/Notice";
-import { colors, spacing, typography } from "@/shared/ui/theme";
+import { PaperCard } from "@/shared/ui/PaperCard";
+import { colors, typography } from "@/shared/ui/theme";
 import { useRegister } from "../api";
+import { AuthLayout } from "../components/AuthLayout";
 import { AccountTextField, CheckboxField, RadioField } from "../components/fields";
 import {
   PASSWORD_MAX,
@@ -44,32 +46,27 @@ export function RegisterScreen({ termsVersion, onGoToSignIn, onResendVerificatio
     // The server's sentence stays instead of AUTH01's "Đã gửi email xác minh tới địa chỉ bạn vừa nhập.":
     // a taken email gets no email, so that sentence would be untrue there (#142, for Đính).
     return (
-      <SafeAreaView style={styles.safe}>
-        <View style={styles.container}>
-          <Text accessibilityRole="header" style={styles.title}>
-            Kiểm tra email của bạn
-          </Text>
+      <AuthLayout title="Kiểm tra email của bạn">
+        <PaperCard>
           <Notice tone="success" message={register.result.message} />
           <Text style={styles.body}>Liên kết có hạn 30 phút.</Text>
           <Button title="Gửi lại email xác minh" onPress={onResendVerification} />
-          <Button variant="secondary" title="Đến trang đăng nhập" onPress={onGoToSignIn} />
-        </View>
-      </SafeAreaView>
+        </PaperCard>
+        <LinkButton title="Đến trang đăng nhập" onPress={onGoToSignIn} />
+      </AuthLayout>
     );
   }
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <Text accessibilityRole="header" style={styles.title}>
-          Tạo tài khoản
-        </Text>
-        <RadioField
-          control={form.control}
-          name="role"
-          label="Chỉ phụ huynh và gia sư tự đăng ký. Bạn là:"
-          options={ROLES}
-        />
+    <AuthLayout title="Tạo tài khoản">
+      <RadioField
+        control={form.control}
+        name="role"
+        label="Chỉ phụ huynh và gia sư tự đăng ký. Bạn là:"
+        options={ROLES}
+        layout="tiles"
+      />
+      <PaperCard>
         <AccountTextField
           control={form.control}
           name="email"
@@ -101,27 +98,23 @@ export function RegisterScreen({ termsVersion, onGoToSignIn, onResendVerificatio
           name="termsAccepted"
           label={termsVersion ? `Tôi đồng ý với Điều khoản sử dụng (phiên bản ${termsVersion}).` : "Tôi đồng ý với Điều khoản sử dụng."}
         />
-        {termsVersion ? null : <Notice tone="danger" message="Ứng dụng chưa cấu hình phiên bản điều khoản." />}
-        {otherErrors.map((message) => (
-          <Notice key={message} tone="danger" message={message} />
-        ))}
-        <CommandStatus command={register} confirmedMessage="Đã gửi đăng ký." />
-        <Button
-          title="Tạo tài khoản"
-          busy={register.state === "sending"}
-          disabled={!termsVersion}
-          onPress={form.handleSubmit((values) => register.submit(values))}
-        />
-        <Button variant="secondary" title="Tôi đã có tài khoản" onPress={onGoToSignIn} />
-      </ScrollView>
-    </SafeAreaView>
+      </PaperCard>
+      {termsVersion ? null : <Notice tone="danger" message="Ứng dụng chưa cấu hình phiên bản điều khoản." />}
+      {otherErrors.map((message) => (
+        <Notice key={message} tone="danger" message={message} />
+      ))}
+      <CommandStatus command={register} confirmedMessage="Đã gửi đăng ký." />
+      <Button
+        title="Tạo tài khoản"
+        busy={register.state === "sending"}
+        disabled={!termsVersion}
+        onPress={form.handleSubmit((values) => register.submit(values))}
+      />
+      <LinkButton title="Tôi đã có tài khoản" onPress={onGoToSignIn} />
+    </AuthLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  // Below the status bar and the notch, as the approved frames place the title.
-  safe: { flex: 1, backgroundColor: colors.background },
-  container: { flexGrow: 1, gap: spacing.md, padding: spacing.md, backgroundColor: colors.background },
-  title: { ...typography.title, color: colors.text },
   body: { ...typography.body, color: colors.text },
 });

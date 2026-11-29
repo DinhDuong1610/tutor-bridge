@@ -7,7 +7,9 @@ import { useServerErrors } from "@/shared/form/serverErrors";
 import { useSession } from "@/shared/session/SessionProvider";
 import { Button } from "@/shared/ui/Button";
 import { CommandStatus } from "@/shared/ui/CommandStatus";
+import { LinkButton } from "@/shared/ui/LinkButton";
 import { Notice } from "@/shared/ui/Notice";
+import { PaperCard } from "@/shared/ui/PaperCard";
 import { colors, spacing, typography } from "@/shared/ui/theme";
 import { useChangePassword } from "../api";
 import { AccountTextField } from "../components/fields";
@@ -42,29 +44,31 @@ export function ChangePasswordScreen({ onCancel }: Props) {
         </Text>
         <Text style={styles.body}>Để bảo vệ tài khoản, nhập mật khẩu hiện tại trước khi đổi.</Text>
         <Text style={styles.body}>Sau khi đổi, mọi thiết bị, kể cả máy này, sẽ bị đăng xuất.</Text>
-        <AccountTextField
-          control={form.control}
-          name="currentPassword"
-          label="Mật khẩu hiện tại"
-          secureTextEntry
-          autoCapitalize="none"
-          autoComplete="current-password"
-        />
-        <AccountTextField
-          control={form.control}
-          name="newPassword"
-          label="Mật khẩu mới"
-          hint={`${PASSWORD_MIN}–${PASSWORD_MAX} ký tự.`}
-          secureTextEntry
-          autoCapitalize="none"
-          autoComplete="new-password"
-        />
-        {otherErrors.map((message) => (
-          <Notice key={message} tone="danger" message={message} />
-        ))}
-        <CommandStatus command={change} confirmedMessage="" />
-        <Button title="Đổi mật khẩu" busy={change.state === "sending"} onPress={form.handleSubmit((values) => change.submit(values))} />
-        <Button variant="secondary" title="Hủy" onPress={onCancel} />
+        <PaperCard>
+          <AccountTextField
+            control={form.control}
+            name="currentPassword"
+            label="Mật khẩu hiện tại"
+            secureTextEntry
+            autoCapitalize="none"
+            autoComplete="current-password"
+          />
+          <AccountTextField
+            control={form.control}
+            name="newPassword"
+            label="Mật khẩu mới"
+            hint={`${PASSWORD_MIN}–${PASSWORD_MAX} ký tự.`}
+            secureTextEntry
+            autoCapitalize="none"
+            autoComplete="new-password"
+          />
+          {otherErrors.map((message) => (
+            <Notice key={message} tone="danger" message={message} />
+          ))}
+          <CommandStatus command={change} confirmedMessage="" />
+          <Button title="Đổi mật khẩu" busy={change.state === "sending"} onPress={form.handleSubmit((values) => change.submit(values))} />
+        </PaperCard>
+        <LinkButton title="Hủy" onPress={onCancel} />
       </ScrollView>
     </SafeAreaView>
   );
@@ -81,8 +85,10 @@ function PasswordChanged({ onSignIn }: { onSignIn: () => void }) {
         <Text accessibilityRole="header" style={styles.title}>
           Đã đổi mật khẩu
         </Text>
-        <Notice tone="success" message="Đã đổi mật khẩu. Mọi thiết bị đã bị đăng xuất. Hãy đăng nhập lại bằng mật khẩu mới." />
-        <Button title="Đăng nhập lại" onPress={onSignIn} />
+        <PaperCard>
+          <Notice tone="success" message="Đã đổi mật khẩu. Mọi thiết bị đã bị đăng xuất. Hãy đăng nhập lại bằng mật khẩu mới." />
+          <Button title="Đăng nhập lại" onPress={onSignIn} />
+        </PaperCard>
       </View>
     </SafeAreaView>
   );

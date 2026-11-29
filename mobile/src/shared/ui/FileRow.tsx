@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 import { Icon } from "./Icon";
 import { StatusLabel } from "./StatusLabel";
-import { colors, spacing, typography } from "./theme";
+import { colors, radius, spacing, typography } from "./theme";
 
 export type FileState = "uploading" | "checking" | "ready" | "error";
 
@@ -22,12 +22,17 @@ type Props = {
   errorMessage?: string;
 };
 
-/** Figma `FileRow`: a file icon, the name on at most two lines, kind and size, its state. No delete (Lát 1). */
+/**
+ * Figma `FileRow`: a file icon, the name on at most two lines, kind and size, its state. No delete (Lát 1).
+ * v2 (Figma 166:3204, #278): the icon sits on a small orange paper tile.
+ */
 export function FileRow({ name, detail, state, errorMessage }: Props) {
   const s = STATES[state];
   return (
     <View style={styles.row}>
-      <Icon name="description_fill" color={colors.textMuted} />
+      <View style={styles.tile}>
+        <Icon name="description_fill" color={colors.primary} size={18} />
+      </View>
       <View style={styles.body}>
         <Text style={styles.name} numberOfLines={2}>
           {name}
@@ -48,6 +53,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.divider,
   },
+  tile: { width: 36, height: 36, alignItems: "center", justifyContent: "center", borderRadius: radius.md, backgroundColor: colors.accentSurface },
   body: { flex: 1, gap: spacing.xs },
   name: { ...typography.bodyStrong, color: colors.text },
   detail: { ...typography.caption, color: colors.textMuted },

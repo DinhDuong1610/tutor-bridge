@@ -7,10 +7,12 @@ import { ConfirmSheet } from "@/shared/ui/ConfirmSheet";
 import { FileRow, type FileState } from "@/shared/ui/FileRow";
 import { Icon } from "@/shared/ui/Icon";
 import { Notice } from "@/shared/ui/Notice";
+import { PaperCard } from "@/shared/ui/PaperCard";
 import { QueryScreen } from "@/shared/ui/QueryScreen";
+import { SectionHeader } from "@/shared/ui/SectionHeader";
 import { StatusLabel } from "@/shared/ui/StatusLabel";
 import { StickyActionBar } from "@/shared/ui/StickyActionBar";
-import { colors, spacing, typography } from "@/shared/ui/theme";
+import { colors, radius, spacing, typography } from "@/shared/ui/theme";
 import { useSaveTutorProfile, useTutorProfile, type ProfileRevision, type TutorProfileData } from "../../tutor-profile/api";
 import { useSubmitTutorProfile } from "../api";
 import { APPROVED, deriveEvidenceMode, describeFile, NEEDS_INFO, NOT_SENT, REJECTED, WAITING } from "../derive";
@@ -152,7 +154,8 @@ function Evidence({
 
   const sent = submit.state === "confirmed";
   const stale = (submit.state === "failed" && submit.error?.kind === "stale") || (save.state === "failed" && save.error?.kind === "stale");
-  const fileList = shown.length > 0 ? shown.map(({ key, ...row }) => <FileRow key={key} {...row} />) : null;
+  // v2 `EvCard` (Figma 166:3202, #278): the files of this visit on one paper card.
+  const fileList = shown.length > 0 ? <PaperCard style={styles.files}>{shown.map(({ key, ...row }) => <FileRow key={key} {...row} />)}</PaperCard> : null;
 
   if (mode.kind === "noProfile") {
     // No frame for opening GS03 before GS02 is saved: copy chosen by Đính, Q14 (1) on #14.
@@ -280,9 +283,7 @@ function Evidence({
 function EvidenceHeading() {
   return (
     <>
-      <Text accessibilityRole="header" style={styles.heading}>
-        Minh chứng chuyên môn
-      </Text>
+      <SectionHeader title="Minh chứng chuyên môn" />
       <Text style={styles.muted}>{RULES}</Text>
     </>
   );
@@ -303,9 +304,20 @@ const styles = StyleSheet.create({
   form: { gap: spacing.md, paddingHorizontal: spacing.md, paddingBottom: spacing.md },
   body: { gap: spacing.md, paddingBottom: spacing.md },
   statusRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm },
-  verified: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  // v2 verified pill (Figma 166:3172, #278): icon and words on successSurface (success 5.79:1 on it).
+  verified: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    flexShrink: 1,
+    gap: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+    borderRadius: radius.full,
+    backgroundColor: colors.successSurface,
+  },
   verifiedText: { ...typography.label, color: colors.success, flexShrink: 1 },
-  heading: { ...typography.heading, color: colors.text },
+  files: { gap: 0, paddingVertical: spacing.xs },
   text: { ...typography.body, color: colors.text },
   muted: { ...typography.body, color: colors.textMuted },
   caption: { ...typography.caption, color: colors.textMuted },

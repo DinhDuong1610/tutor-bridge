@@ -3,7 +3,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { components } from "@tutorbridge/api-client";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Button } from "@/shared/ui/Button";
+import { Icon } from "@/shared/ui/Icon";
 import { Notice } from "@/shared/ui/Notice";
+import { PaperCard } from "@/shared/ui/PaperCard";
 import { QueryScreen } from "@/shared/ui/QueryScreen";
 import { StickyActionBar } from "@/shared/ui/StickyActionBar";
 import { colors, minTouchSize, radius, spacing, typography } from "@/shared/ui/theme";
@@ -69,7 +71,7 @@ export function StudentsScreen({ onBack, onAdd, onEdit, savedId }: Props) {
                 onPress={() => void students.fetchNextPage()}
               />
             ) : null}
-            <Button variant="secondary" title="Thêm hồ sơ con" onPress={onAdd} />
+            <AddSlot title="Thêm hồ sơ con" onPress={onAdd} />
           </ScrollView>
         );
       }}
@@ -77,28 +79,51 @@ export function StudentsScreen({ onBack, onAdd, onEdit, savedId }: Props) {
   );
 }
 
-/** Name up to 2 lines and goal up to 3 lines, then cut; the full text is in the edit screen (PH02). */
+/**
+ * Name up to 2 lines and goal up to 3 lines, then cut; the full text is in the edit screen (PH02).
+ * v2 `ChildCard` (Figma 166:3084, #278): a paper card, the edit action as a cream tile under a rule.
+ * The frame's progress ring, "Đang học", tutor and "Xem nhu cầu" need class data a `Student` does not
+ * have, so they are left out (#278 decision 3).
+ */
 function StudentCard({ student, onEdit }: { student: Student; onEdit: () => void }) {
   const goal = student.shortGoal?.trim() ?? "";
   return (
-    <View style={styles.card}>
-      <Text style={styles.name} numberOfLines={2}>
-        {student.displayName}
-      </Text>
-      <Text style={styles.muted}>Lớp {student.grade}</Text>
-      <Text style={styles.body} numberOfLines={3}>
-        {goal === "" ? "Chưa ghi mục tiêu." : `Mục tiêu: ${goal}`}
-      </Text>
+    <PaperCard style={styles.card}>
+      <View style={styles.cardText}>
+        <Text style={styles.name} numberOfLines={2}>
+          {student.displayName}
+        </Text>
+        <Text style={styles.muted}>Lớp {student.grade}</Text>
+        <Text style={styles.body} numberOfLines={3}>
+          {goal === "" ? "Chưa ghi mục tiêu." : `Mục tiêu: ${goal}`}
+        </Text>
+      </View>
+      <View style={styles.rule} />
       {/* The visible text is the same on every card; the accessible name says whose profile it opens. */}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Sửa hồ sơ ${student.displayName}`}
         onPress={onEdit}
-        style={({ pressed }) => [styles.edit, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.edit, pressed && styles.editPressed]}
       >
         <Text style={styles.editText}>Sửa hồ sơ</Text>
       </Pressable>
-    </View>
+    </PaperCard>
+  );
+}
+
+/** v2 `AddSlot` (Figma 166:3103): a dashed paper slot that adds one more profile. */
+function AddSlot({ title, onPress }: { title: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      onPress={onPress}
+      style={({ pressed }) => [styles.addSlot, pressed && styles.addSlotPressed]}
+    >
+      <Icon name="add" color={colors.primary} size={20} />
+      <Text style={styles.addText}>{title}</Text>
+    </Pressable>
   );
 }
 
@@ -108,11 +133,40 @@ const styles = StyleSheet.create({
   content: { gap: spacing.md, paddingHorizontal: spacing.md, paddingBottom: spacing.md },
   list: { gap: spacing.md, paddingBottom: spacing.md },
   lead: { ...typography.body, color: colors.textMuted },
-  card: { gap: spacing.xs, padding: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, backgroundColor: colors.background },
+  card: { gap: 11, paddingVertical: 14 },
+  cardText: { gap: spacing.xs },
   name: { ...typography.heading, color: colors.text },
   muted: { ...typography.caption, color: colors.textMuted },
   body: { ...typography.body, color: colors.text },
-  edit: { minHeight: minTouchSize, justifyContent: "center", alignSelf: "flex-start" },
-  pressed: { opacity: 0.6 },
-  editText: { ...typography.label, color: colors.primary },
+  rule: { height: StyleSheet.hairlineWidth, backgroundColor: colors.divider },
+  edit: {
+    minHeight: minTouchSize,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.divider,
+    backgroundColor: colors.background,
+  },
+  editPressed: { backgroundColor: colors.surface },
+  // text on background: 12.96:1.
+  editText: { ...typography.bodyStrong, color: colors.text },
+  addSlot: {
+    minHeight: minTouchSize,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing.xs,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderStyle: "dashed",
+    borderColor: colors.accent,
+    backgroundColor: colors.card,
+  },
+  addSlotPressed: { backgroundColor: colors.accentSurface },
+  // primary on card: 5.37:1.
+  addText: { ...typography.bodyStrong, color: colors.primary },
 });

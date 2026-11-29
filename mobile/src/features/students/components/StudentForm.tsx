@@ -7,14 +7,18 @@ import { FormTextField } from "@/shared/form/FormTextField";
 import { lengthOf } from "@/shared/form/length";
 import { CommandStatus } from "@/shared/ui/CommandStatus";
 import { Notice } from "@/shared/ui/Notice";
+import { PaperCard } from "@/shared/ui/PaperCard";
 import { colors, spacing, typography } from "@/shared/ui/theme";
 import { GRADE, type StudentFormInput } from "../schemas";
 
-/** The three parts of a child profile: name, grade 8 as text (never an input), short goal. */
+/**
+ * The three parts of a child profile: name, grade 8 as text (never an input), short goal. On a v2 paper
+ * card (Figma `PC / Paper Card`, #278), as the F01 forms are.
+ */
 export function StudentFields({ control }: { control: Control<StudentFormInput> }) {
   const goal = useWatch({ control, name: "shortGoal" }) ?? "";
   return (
-    <>
+    <PaperCard>
       <FormTextField
         control={control}
         name="displayName"
@@ -34,7 +38,7 @@ export function StudentFields({ control }: { control: Control<StudentFormInput> 
         multiline
       />
       <Text style={styles.caption}>Không cần ảnh, ngày sinh, tên trường hay địa chỉ.</Text>
-    </>
+    </PaperCard>
   );
 }
 

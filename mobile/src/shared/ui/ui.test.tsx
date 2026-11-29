@@ -386,34 +386,31 @@ describe("NavigationBar", () => {
     expect(screen.getByRole("tab", { name: "Thông báo, 2 thông báo chưa đọc" })).toBeOnTheScreen();
   });
 
-  it("draws the badge count SemiBold 11/16 (PC / Micro, #278) and pads the bar 12 above and 16 below (Figma 8:232, #95)", async () => {
+  // v2 FloatingPaperDock (Figma 87:222, #278) replaces the v1 bar of Figma 8:232: these sizes follow v2.
+  it("draws the badge count SemiBold 11/16 (PC / Micro) on primary, on a dock floating 12 above the edge", async () => {
     await render(wrap(<NavigationBar tabs={TABS} selectedKey="home" onSelect={() => undefined} />));
 
     expect(screen.getByText("2", { includeHiddenElements: true })).toHaveStyle({ fontFamily: fonts.semiBold, fontSize: 11, lineHeight: 16 });
+    const badge = StyleSheet.flatten(screen.getByText("2", { includeHiddenElements: true }).parent?.props.style);
+    expect(badge).toMatchObject({ backgroundColor: colors.primary, minWidth: 16, minHeight: 16 });
     // The tablist View is not itself accessible, so it is reached as the parent of a tab.
-    const bar = StyleSheet.flatten(screen.getByRole("tab", { name: "Tổng quan" }).parent?.props.style);
-    // The test's safe area is 0 at the bottom, so the bottom padding is the Figma 16 alone.
-    expect(bar).toMatchObject({ paddingTop: 12, paddingBottom: 16 });
+    const dock = screen.getByRole("tab", { name: "Tổng quan" }).parent;
+    expect(StyleSheet.flatten(dock?.props.style)).toMatchObject({ backgroundColor: colors.card, boxShadow: shadows.float });
+    // The test's safe area is 0 at the bottom, so the gap below the dock is 12 alone.
+    expect(StyleSheet.flatten(dock?.parent?.props.style)).toMatchObject({ paddingBottom: 12 });
   });
 
-  it("puts the infoSurface pill only behind the selected tab", async () => {
+  it("marks the selected tab with a primary label and an accent mark, not colour alone", async () => {
     await render(wrap(<NavigationBar tabs={TABS} selectedKey="search" onSelect={() => undefined} />));
 
-    // Tab icons are hidden from screen readers (the tab is named by its label), hence includeHiddenElements.
-    const pill = (icon: string) =>
-      StyleSheet.flatten(screen.getByTestId(icon, { includeHiddenElements: true }).parent?.props.style);
-    expect(pill("icon-search")).toMatchObject({ backgroundColor: colors.infoSurface });
-    expect(pill("icon-home_fill")?.backgroundColor).toBeUndefined();
+    expect(screen.getByText("Tìm gia sư")).toHaveStyle({ fontFamily: fonts.bold, color: colors.primary });
+    expect(screen.getByText("Tổng quan")).toHaveStyle({ color: colors.textMuted });
+    // The mark is decoration (the tab's selected state is read out), hence includeHiddenElements.
+    const mark = (key: string) => StyleSheet.flatten(screen.getByTestId(`tab-mark-${key}`, { includeHiddenElements: true }).props.style);
+    expect(mark("search")).toMatchObject({ backgroundColor: colors.accent });
+    expect(mark("home")?.backgroundColor).toBeUndefined();
   });
 
-  it("matches the Figma sizes: indicator 64×32, badge 16 at x=36 (Đính's review of #202)", async () => {
-    await render(wrap(<NavigationBar tabs={TABS} selectedKey="home" onSelect={() => undefined} />));
-
-    const indicator = StyleSheet.flatten(screen.getByTestId("icon-home_fill", { includeHiddenElements: true }).parent?.props.style);
-    expect(indicator).toMatchObject({ width: 64, height: 32 });
-    const badge = StyleSheet.flatten(screen.getByText("2", { includeHiddenElements: true }).parent?.props.style);
-    expect(badge).toMatchObject({ top: 0, left: 36, minWidth: 16, minHeight: 16 });
-  });
 });
 
 describe("StatusLabel", () => {

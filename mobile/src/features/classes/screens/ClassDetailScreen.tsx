@@ -133,8 +133,8 @@ function Detail({
           <Section title="Mục tiêu đã chốt">
             <Text style={styles.value}>{cls.goal}</Text>
           </Section>
-          {/* TBD (#73, Đính): `PriceBlock` (`@/shared/ui/PriceBlock`, #274) needs the price per 60 minutes, which Class does not carry; this
-              is the CL01 frame, the price and length fixed at TX05 (BR02: never worked out on the device). */}
+          {/* The CL01 frame, not `PriceBlock`: Class has no price per 60 minutes, so the session price and length fixed
+              at TX05 (Đính, #272 review, 29/11/2026). Never worked out on the device (BR02). */}
           <Section title="Học phí đã chốt">
             <Text style={styles.price}>{`${formatVnd(cls.priceVndSession)} / buổi ${cls.durationMinutes} phút`}</Text>
             <Text style={styles.caption}>Giữ nguyên theo thỏa thuận khi chốt, kể cả khi gia sư đổi học phí sau này.</Text>

@@ -12,9 +12,9 @@ export function PaperCard({ children, style }: { children: ReactNode; style?: Vi
 
 const styles = StyleSheet.create({
   card: {
-    gap: 14,
+    gap: spacing.md,
     paddingHorizontal: spacing.md,
-    paddingVertical: 18,
+    paddingVertical: spacing.md,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.divider,

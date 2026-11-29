@@ -76,23 +76,22 @@ export function NavigationBar({ tabs, selectedKey, onSelect }: Props) {
 
 // The dock floats 12 above the screen edge, or above the safe area when there is one, and 12 from the sides.
 const DOCK_GAP = spacing.sm + spacing.xs;
-/** Figma 87:222 rounds the dock by 24. */
-const DOCK_RADIUS = 24;
 
 const styles = StyleSheet.create({
   dockArea: { paddingHorizontal: DOCK_GAP, paddingTop: spacing.xs },
   dock: {
     flexDirection: "row",
     paddingHorizontal: spacing.sm,
-    paddingTop: 6,
+    paddingTop: spacing.xs,
     paddingBottom: spacing.xs,
-    borderRadius: DOCK_RADIUS,
+    // Figma 87:222 rounds the dock by 24; `lg` is the nearest step of the scale.
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.divider,
     backgroundColor: colors.card,
     boxShadow: shadows.float,
   },
-  tab: { flex: 1, minHeight: minTouchSize, alignItems: "center", gap: 2 },
+  tab: { flex: 1, minHeight: minTouchSize, alignItems: "center", gap: spacing.xs },
   // The 24 icon in a 40×28 box; the badge sits on its top right corner.
   indicator: { width: 40, height: 28, alignItems: "center", justifyContent: "center" },
   badge: {

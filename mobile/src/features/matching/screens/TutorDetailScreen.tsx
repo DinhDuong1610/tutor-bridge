@@ -5,6 +5,7 @@ import { useStudents } from "@/features/students/api";
 import { ApiError } from "@/shared/api/errors";
 import { Button } from "@/shared/ui/Button";
 import { Notice } from "@/shared/ui/Notice";
+import { paperCardStyle } from "@/shared/ui/PaperCard";
 import { PriceBlock } from "@/shared/ui/PriceBlock";
 import { QueryScreen, type QueryState } from "@/shared/ui/QueryScreen";
 import { StickyActionBar } from "@/shared/ui/StickyActionBar";
@@ -172,7 +173,8 @@ const styles = StyleSheet.create({
   content: { gap: spacing.lg, padding: spacing.md },
   name: { ...typography.title, color: colors.text },
   labels: { gap: spacing.xs },
-  section: { gap: spacing.xs },
+  // v2 (Figma 88:589, #278): each part of the profile on a paper card.
+  section: { gap: spacing.xs, padding: spacing.md, ...paperCardStyle },
   heading: { ...typography.heading, color: colors.text },
   body: { ...typography.body, color: colors.text },
   bodyMuted: { ...typography.body, color: colors.textMuted },

@@ -13,6 +13,7 @@ import { CommandStatus } from "@/shared/ui/CommandStatus";
 import { ConfirmSheet } from "@/shared/ui/ConfirmSheet";
 import { CycleStrip } from "@/shared/ui/CycleStrip";
 import { Notice } from "@/shared/ui/Notice";
+import { paperCardStyle } from "@/shared/ui/PaperCard";
 import { PriceBlock } from "@/shared/ui/PriceBlock";
 import { QueryScreen, type QueryState } from "@/shared/ui/QueryScreen";
 import { ProposedSessionCard } from "@/shared/ui/SessionCard";
@@ -264,7 +265,8 @@ function Sent({
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   content: { gap: spacing.lg, padding: spacing.md },
-  terms: { gap: spacing.xs },
+  // v2 offer ticket (Figma 166:1662, #278): the terms on a paper card.
+  terms: { gap: spacing.xs, padding: spacing.md, ...paperCardStyle },
   sessions: { gap: spacing.sm },
   label: { ...typography.caption, color: colors.textMuted },
   heading: { ...typography.heading, color: colors.text },

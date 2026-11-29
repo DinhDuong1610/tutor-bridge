@@ -7,11 +7,12 @@ import { useStudents } from "@/features/students/api";
 import { Button } from "@/shared/ui/Button";
 import { CommandStatus } from "@/shared/ui/CommandStatus";
 import { Notice } from "@/shared/ui/Notice";
+import { paperCardStyle } from "@/shared/ui/PaperCard";
 import { PriceBlock } from "@/shared/ui/PriceBlock";
 import { QueryScreen, type QueryState } from "@/shared/ui/QueryScreen";
 import { StickyActionBar } from "@/shared/ui/StickyActionBar";
 import { VerificationLabel } from "@/shared/ui/VerificationLabel";
-import { colors, minTouchSize, radius, spacing, typography } from "@/shared/ui/theme";
+import { colors, minTouchSize, spacing, typography } from "@/shared/ui/theme";
 import { useCreateMatchingRun, type Candidate } from "../api";
 import { ChildOfNeed } from "../components/ChildOfNeed";
 import { commonScheduleText, shownReasons, verifiedText } from "../text";
@@ -322,12 +323,10 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.xs,
-    borderWidth: 1,
-    borderColor: colors.divider,
-    borderRadius: radius.md,
-    backgroundColor: colors.background,
+    // v2 tutor card on paper (Figma 88:338, #278).
+    ...paperCardStyle,
   },
-  cardMuted: { backgroundColor: colors.surface },
+  cardMuted: { backgroundColor: colors.surface, boxShadow: "none" },
   cardHeader: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
   rank: { ...typography.label, color: colors.textMuted },
   name: { ...typography.bodyStrong, color: colors.text, flex: 1 },

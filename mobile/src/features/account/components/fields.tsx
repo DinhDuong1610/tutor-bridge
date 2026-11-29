@@ -181,7 +181,7 @@ const styles = StyleSheet.create({
   radio: { width: 20, height: 20, borderRadius: radius.full, borderWidth: 1.5, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
   radioSelected: { borderColor: colors.primary, borderWidth: 2 },
   radioDot: { width: 10, height: 10, borderRadius: radius.full, backgroundColor: colors.primary },
-  box: { width: 20, height: 20, borderRadius: 5, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.card, alignItems: "center", justifyContent: "center" },
+  box: { width: 20, height: 20, borderRadius: radius.sm, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.card, alignItems: "center", justifyContent: "center" },
   boxSelected: { borderColor: colors.primary, backgroundColor: colors.primary },
   description: { ...typography.caption, color: colors.textMuted },
   error: { ...typography.caption, color: colors.danger },

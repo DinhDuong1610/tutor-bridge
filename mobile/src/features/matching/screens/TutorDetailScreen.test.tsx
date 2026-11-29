@@ -81,11 +81,14 @@ function server(routes: { run?: () => Response; current?: () => Response } = {})
   });
 }
 
-async function renderDetail(needId = NEED_ID) {
+/** Before the run expires (expiresAt 05:00 UTC 28/11/2026). */
+const BEFORE_EXPIRY = () => new Date("2026-11-28T03:00:00Z");
+
+async function renderDetail(needId = NEED_ID, now: () => Date = BEFORE_EXPIRY) {
   const handlers = { onBack: jest.fn(), onOtherChild: jest.fn(), onManageStudents: jest.fn() };
   const rendered = await renderScreen(
     <SelectedStudentProvider>
-      <TutorDetailScreen tutorId={TUTOR_ID} runId={RUN_ID} needId={needId} {...handlers} />
+      <TutorDetailScreen tutorId={TUTOR_ID} runId={RUN_ID} needId={needId} {...handlers} now={now} />
     </SelectedStudentProvider>,
     { session: fakeSession("PARENT") },
   );
@@ -113,10 +116,11 @@ describe("PH07 Chi tiết gia sư công khai", () => {
       "Cách dạy (tự giới thiệu)",
       DESCRIPTION,
       "Giờ chung trong chu kỳ",
-      "Đủ 8 buổi: Thứ 2 và Thứ 4, 18:00–19:30, từ 18/11 đến 14/12/2026. Giờ này chưa giữ chỗ.",
+      "Đủ 8 buổi: Thứ 4 và Thứ 2, 18:00–19:30, từ 18/11 đến 14/12/2026. Giờ này chưa giữ chỗ.",
     ]) {
       expect(screen.getByText(text)).toBeTruthy();
     }
+    expect(screen.queryByText(/Kết quả này đã cũ/)).toBeNull();
     // "Gửi đề nghị" comes with PH08 in #72 (Đính, #71).
     expect(screen.queryByRole("button", { name: "Gửi đề nghị" })).toBeNull();
   });
@@ -190,6 +194,15 @@ describe("PH07 Chi tiết gia sư công khai", () => {
 
     expect(await screen.findByText("Hồ sơ có thể đã ẩn hoặc thay đổi. Quay lại danh sách và tìm lại để có kết quả mới.")).toBeTruthy();
     expect(screen.queryByText("375.000 ₫ / buổi 90 phút")).toBeNull();
+  });
+
+  it("a run past its expiry says its terms are old, as PH06 does (Huy, #275)", async () => {
+    api = server();
+    await renderDetail(NEED_ID, () => new Date("2026-11-28T06:00:00Z"));
+
+    expect(await screen.findByText("Kết quả này đã cũ. Tìm lại để có danh sách theo giá và lịch hiện tại.")).toBeTruthy();
+    // The terms stay for reference; the send itself is refused by the server (MATCHING_RUN_EXPIRED, PH08).
+    expect(screen.getByText("375.000 ₫ / buổi 90 phút")).toBeTruthy();
   });
 
   it("a tutor who is not a candidate of this run is not shown with the run's terms", async () => {

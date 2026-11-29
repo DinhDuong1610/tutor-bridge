@@ -117,8 +117,8 @@ export function NotificationsScreen({ role, onOpenClass }: Props) {
 type ItemProps = { notification: Notification; title: string; opensClass: boolean; disabled: boolean; onOpen: () => void };
 
 /**
- * Figma `NotificationItem`, v2 a paper row (Figma 89:345, #278): unread has the tinted background, a dot, a
- * heavier title and the words "Chưa đọc", so the state never depends on colour alone. An unread item can be pressed to mark it read; a read
+ * Figma `NotificationItem`: unread has the tinted background, a dot, a heavier title and the words
+ * "Chưa đọc", so the state never depends on colour alone. An unread item can be pressed to mark it read; a read
  * one only when it leads to a class (CL01).
  */
 function NotificationItem({ notification, title, opensClass, disabled, onOpen }: ItemProps) {
@@ -157,6 +157,7 @@ function NotificationItem({ notification, title, opensClass, disabled, onOpen }:
 
 const styles = StyleSheet.create({
   list: { gap: spacing.sm, paddingBottom: spacing.md },
+  // v2: each notification is a paper row (Figma 89:345, #278).
   item: {
     flexDirection: "row",
     alignItems: "flex-start",

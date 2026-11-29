@@ -3,7 +3,7 @@ import { colors, radius, spacing, typography } from "./theme";
 
 type Props = {
   title: string;
-  /** "01": the section's place on the screen, as v2 numbers them. */
+  /** "01": only for sections that are a real sequence, such as steps (08-chong-ai-slop.md). */
   index?: string;
   /** Short text at the end of the row, such as "1 học sinh". */
   meta?: string;
@@ -33,7 +33,7 @@ export function SectionHeader({ title, index, meta }: Props) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  index: { paddingHorizontal: 5, borderRadius: radius.full, backgroundColor: colors.accentSurface },
+  index: { paddingHorizontal: spacing.xs, borderRadius: radius.full, backgroundColor: colors.accentSurface },
   // primary on accentSurface: 4.64:1.
   indexText: { ...typography.badge, color: colors.primary },
   title: { ...typography.label, color: colors.text, flexShrink: 1 },

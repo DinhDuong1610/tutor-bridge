@@ -23,5 +23,5 @@ export const paperCardStyle = {
 } as const;
 
 const styles = StyleSheet.create({
-  card: { gap: 14, paddingHorizontal: spacing.md, paddingVertical: 18 },
+  card: { gap: spacing.md, paddingHorizontal: spacing.md, paddingVertical: spacing.md },
 });

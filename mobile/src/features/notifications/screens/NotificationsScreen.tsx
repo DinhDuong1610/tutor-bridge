@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     gap: spacing.sm,
     minHeight: minTouchSize,
-    paddingVertical: 12,
+    paddingVertical: spacing.md,
     paddingHorizontal: spacing.md,
     borderRadius: radius.lg,
     borderWidth: 1,
@@ -174,8 +174,8 @@ const styles = StyleSheet.create({
   itemUnread: { backgroundColor: colors.accentSurface },
   // Not see-through when pressed (Đính, #192).
   pressed: { backgroundColor: colors.surface },
-  // Centred on the first line of the title (body line height 21).
-  dot: { width: spacing.sm, height: spacing.sm, marginTop: 6, borderRadius: radius.full, backgroundColor: colors.primary },
+  // Centred on the first line of the title.
+  dot: { width: spacing.sm, height: spacing.sm, marginTop: (typography.body.lineHeight - spacing.sm) / 2, borderRadius: radius.full, backgroundColor: colors.primary },
   text: { flex: 1, gap: spacing.xs },
   title: { ...typography.body, color: colors.text },
   titleUnread: { fontFamily: fonts.semiBold },

@@ -1,8 +1,9 @@
 # AUTH03 Đăng nhập
 
-- **Trạng thái thiết kế:** Đã duyệt v1 (Đính, 10/11/2026)
+- **Trạng thái thiết kế:** Đã duyệt v2 "Xưởng hình giấy" (Đính, 29/11/2026, #278); trước đó: Đã duyệt v1 (Đính, 10/11/2026)
 - **Version Figma:** `Lát 1 v1 2026-11-10` (named version lưu tay trong Figma)
 - **Node:** section [12:691](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=12-691)
+- **Node v2 "Xưởng hình giấy":** [90:991](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=90-991); version Figma v2: TBD (chờ Đính lưu named version, #278)
 - **Kênh:** Android
 - **Route (đề xuất, Issue giao diện được chỉnh nếu xung đột router):** `/sign-in`
 - **Issue giao diện:** TB-10
@@ -63,4 +64,5 @@ Nguyên văn trong Figma; câu chung lấy từ [04](../04-trang-thai-cau-chu.md
 
 ## Khác so với đặc tả và câu hỏi còn mở
 
-Không có.
+- Áp dụng v2 "Xưởng hình giấy" (#278, PR 2a), chỉ đổi phần nhìn: dải đầu có logo, form trên tờ giấy trắng, nút có mép giấy, liên kết chữ cam. Huy giao agent chọn ngày 30/11/2026, Đính rà trong PR: **giữ nguyên câu chữ đã duyệt** (tiêu đề, nhãn, nút, thông báo), không lấy câu mới của frame v2, vì tiêu đề là tên màn mà trình đọc màn hình đọc lên, và một số câu v2 sai nghiệp vụ hoặc cần chức năng chưa có. Nút điều hướng phụ thành liên kết chữ (`LinkButton`), tên trợ năng giữ nguyên.
+- Bỏ câu "Phiên đăng nhập bảo mật 7 ngày": UC01 hết phiên sau 24 giờ không hoạt động hoặc 7 ngày tuyệt đối, nên câu này dễ hiểu sai.

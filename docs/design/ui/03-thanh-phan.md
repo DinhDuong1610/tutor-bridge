@@ -15,6 +15,10 @@ Từ 30/11/2026 component mobile vẽ theo bộ v2 (Figma `87:6`/`87:7`). Tên c
 | `NavigationBar.tsx` | FloatingPaperDock `87:222` | Dock giấy trắng nổi, bo 24, cách mép 12; tab đang chọn icon và chữ `primary` kèm vạch `accent` dưới chữ; badge `primary` | Chưa có nút tròn "Lớp học" nổi ở giữa: tab của từng vai trò do #205 quyết định. Badge vẫn hiện số (PH01 cần "99+"), không chỉ chấm |
 | `StatusLabel.tsx` | Nhãn trạng thái trong `118:749` | Dạng viên thuốc | Giữ icon và nền theo tone, không chỉ chấm màu |
 | `ConfirmSheet.tsx` | | Bo trên `lg` | |
+| `PaperCard.tsx` (mới, PR 2a) | `PC / Paper Card`, `LoginSheet` `166:2987` | Tờ giấy trắng bo `lg`, viền `divider`, bóng `paper`; chứa form hoặc nhóm dòng | |
+| `LinkButton.tsx` (mới, PR 2a) | "Quên mật khẩu?", "Đăng ký ngay" `166:2998`, `166:3003` | Liên kết chữ `primary`, vai trò nút, vùng chạm 48 | Câu chữ giữ của màn đã duyệt |
+| `SectionHeader.tsx` (mới, PR 2a) | Dòng `RH_*` `166:3011`, `166:3080` | Tiêu đề mục, số thứ tự tùy chọn, đường kẻ mảnh, chữ phụ cuối dòng | Viết thường đầu câu, không viết hoa toàn bộ (02); số ẩn khỏi trình đọc màn hình |
+| `BrandMark.tsx` (mới, PR 2a) | `PC / Logo / Mark` `77:7` | Logo cầu vòm vẽ bằng `react-native-svg`, màu `accent`, kèm chữ "TutorBridge" | |
 | `Notice`, `TimeChip`, `StudentSwitcher`, `StickyActionBar`, `PriceBlock`, `VerificationLabel`, `FileRow` | | Chỉ đổi màu qua token | Đổi hình khi làm nhóm màn dùng chúng, nếu frame v2 khác |
 
 Chưa làm trong code vì Lát 1 chưa có dữ liệu: SignatureTutorCard `87:60` (ảnh gia sư, BR07 không cho ảnh thật), WashiNoteCard `87:149` (nhận xét của gia sư, UC09), DeskCalendarStrip `87:114`, UnifiedMetricStrip `105:836`, FolderTabHeader `105:854`. Thêm vào `shared/ui` khi một màn hình Lát 1 cần.

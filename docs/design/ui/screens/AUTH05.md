@@ -3,6 +3,7 @@
 - **Trạng thái thiết kế:** Đã duyệt v2 (10/11/2026): v1 bỏ ô nhập lại mật khẩu theo quyết định của Đính ở Q9 của TB-10 (#91)
 - **Version Figma:** `Lát 1 v1 2026-11-10` cộng sửa AUTH05 cùng ngày; Đính lưu named version `AUTH05 v2 2026-11-10` (lưu tay)
 - **Node:** section [11:673](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=11-673)
+- **Node v2 "Xưởng hình giấy":** không có frame riêng (#278)
 - **Kênh:** Android
 - **Route (đề xuất, Issue giao diện được chỉnh nếu xung đột router):** `/reset-password` (mở từ liên kết)
 - **Issue giao diện:** TB-10
@@ -60,4 +61,5 @@ Nguyên văn trong Figma; câu chung lấy từ [04](../04-trang-thai-cau-chu.md
 
 ## Khác so với đặc tả và câu hỏi còn mở
 
-Không có.
+- Áp dụng v2 "Xưởng hình giấy" (#278, PR 2a), chỉ đổi phần nhìn: dải đầu có logo, form trên tờ giấy trắng, nút có mép giấy, liên kết chữ cam. Huy giao agent chọn ngày 30/11/2026, Đính rà trong PR: **giữ nguyên câu chữ đã duyệt** (tiêu đề, nhãn, nút, thông báo), không lấy câu mới của frame v2, vì tiêu đề là tên màn mà trình đọc màn hình đọc lên, và một số câu v2 sai nghiệp vụ hoặc cần chức năng chưa có. Nút điều hướng phụ thành liên kết chữ (`LinkButton`), tên trợ năng giữ nguyên.
+- Không có frame v2 "Xưởng hình giấy" riêng: dùng khung chung `AuthLayout` của AUTH01–AUTH03.

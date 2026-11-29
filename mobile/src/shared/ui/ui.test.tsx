@@ -14,7 +14,7 @@ import { StickyActionBar } from "./StickyActionBar";
 import { TextField } from "./TextField";
 import { TimeChip } from "./TimeChip";
 import { TopAppBar } from "./TopAppBar";
-import { colors, fonts, radius, typography } from "./theme";
+import { colors, fonts, radius, shadows, typography } from "./theme";
 
 const problem = (status: number, title = "Không được phép.") =>
   new ApiError({
@@ -122,28 +122,30 @@ describe("TextField", () => {
 });
 
 describe("Button", () => {
-  it("turns primaryPressed, not see-through, while a primary button is pressed", async () => {
-    const look = (pressed: boolean, inactive = false) => StyleSheet.flatten(buttonStyle("primary", pressed, inactive));
+  // v2 Tactile Buttons (Figma 87:248, #278) replace the v1 pressed colors: the button sinks onto its edge.
+  it("sinks a pressed primary button onto its 3 px edge and turns primaryPressed, not see-through", async () => {
+    const look = (pressed: boolean) => StyleSheet.flatten(buttonStyle("primary", pressed, false));
 
-    expect(look(false)).toMatchObject({ backgroundColor: colors.primary });
-    expect(look(true)).toMatchObject({ backgroundColor: colors.primaryPressed });
+    expect(look(false)).toMatchObject({ backgroundColor: colors.primary, boxShadow: shadows.tactilePrimary });
+    expect(look(true)).toMatchObject({ backgroundColor: colors.primaryPressed, boxShadow: "none", transform: [{ translateY: 3 }] });
     expect(look(true)).not.toHaveProperty("opacity");
-    expect(StyleSheet.flatten(buttonStyle("secondary", false, false))).toMatchObject({ borderColor: colors.primary });
   });
 
-  it("gives a pressed secondary button the infoSurface background, not see-through", async () => {
+  it("draws a secondary button on secondarySurface with text color, sinking 2.5 when pressed", async () => {
     const look = (pressed: boolean) => StyleSheet.flatten(buttonStyle("secondary", pressed, false));
 
-    expect(look(false)).toMatchObject({ backgroundColor: colors.background, borderColor: colors.primary });
-    expect(look(true)).toMatchObject({ backgroundColor: colors.infoSurface, borderColor: colors.primary });
+    expect(look(false)).toMatchObject({ backgroundColor: colors.secondarySurface, boxShadow: shadows.tactileSecondary });
+    expect(look(true)).toMatchObject({ backgroundColor: colors.secondarySurface, boxShadow: "none", transform: [{ translateY: 2.5 }] });
     expect(look(true)).not.toHaveProperty("opacity");
+    await render(<Button title="Xem hồ sơ" variant="secondary" onPress={() => undefined} />);
+    expect(screen.getByText("Xem hồ sơ")).toHaveStyle({ color: colors.text });
   });
 
   it("lets a long label wrap inside the button instead of overflowing", async () => {
     await render(<Button title="Đăng xuất khỏi thiết bị này" onPress={() => undefined} />);
     const label = screen.getByText("Đăng xuất khỏi thiết bị này");
 
-    expect(label).toHaveStyle({ flexShrink: 1, ...typography.label });
+    expect(label).toHaveStyle({ flexShrink: 1, ...typography.bodyStrong });
     expect(label.props.numberOfLines).toBeUndefined();
   });
 
@@ -156,6 +158,7 @@ describe("Button", () => {
         borderColor: colors.border,
       });
       expect(StyleSheet.flatten(buttonStyle(variant, false, true))).not.toHaveProperty("opacity");
+      expect(StyleSheet.flatten(buttonStyle(variant, false, true))).not.toHaveProperty("boxShadow");
       await render(<Button title="Lưu" variant={variant} onPress={() => undefined} disabled />);
       expect(screen.getByText("Lưu")).toHaveStyle({ color: colors.textMuted });
     },

@@ -168,9 +168,9 @@ const styles = StyleSheet.create({
   revealText: { ...typography.label, color: colors.primary },
   label: { ...typography.label, color: colors.text },
   choice: { minHeight: minTouchSize, flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  tiles: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  tiles: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   // The unselected edge is `border` (3:1), so each tile reads as a control.
-  tile: { flexGrow: 1, flexBasis: 140, padding: 10, borderRadius: radius.lg, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.card },
+  tile: { flexGrow: 1, flexBasis: 140, padding: spacing.sm, borderRadius: radius.lg, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.card },
   tileSelected: { borderColor: colors.primary, backgroundColor: colors.accentSurface },
   choiceBody: { flexShrink: 1, gap: spacing.xs },
   choiceTitle: { flexDirection: "row", alignItems: "center", gap: spacing.xs },

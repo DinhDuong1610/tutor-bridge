@@ -70,6 +70,6 @@ Nguyên văn trong Figma; câu chung lấy từ [04](../04-trang-thai-cau-chu.md
 - OP-22 đã chốt 12/11/2026: riêng nhãn tab giới hạn phóng chữ khoảng 1,3 lần (`maxFontSizeMultiplier`); icon tab giữ `accessibilityLabel` đầy đủ.
 - TBD: frame "Đổi mật khẩu" còn ô "Nhập lại mật khẩu mới". Quyết định Q9 của TB-10 (#91) bỏ ô nhập lại ở AUTH05; có áp dụng cho đổi mật khẩu ở AUTH06 không: Đính.
 - Áp dụng v2 "Xưởng hình giấy" (#278, PR 2a), chỉ đổi phần nhìn: dải đầu có logo, form trên tờ giấy trắng, nút có mép giấy, liên kết chữ cam. Huy giao agent chọn ngày 30/11/2026, Đính rà trong PR: **giữ nguyên câu chữ đã duyệt** (tiêu đề, nhãn, nút, thông báo), không lấy câu mới của frame v2, vì tiêu đề là tên màn mà trình đọc màn hình đọc lên, và một số câu v2 sai nghiệp vụ hoặc cần chức năng chưa có. Nút điều hướng phụ thành liên kết chữ (`LinkButton`), tên trợ năng giữ nguyên.
-- Tiêu đề mục viết thường đầu câu (`SectionHeader`), không viết hoa toàn bộ như frame: 02 không cho viết hoa toàn bộ, và trình đọc màn hình có thể đánh vần chữ hoa.
+- Tiêu đề mục viết thường đầu câu (`SectionHeader`), không đánh số "01", "02" vì hai mục không phải trình tự (08), không viết hoa toàn bộ như frame: 02 không cho viết hoa toàn bộ, và trình đọc màn hình có thể đánh vần chữ hoa.
 - Bỏ "2 phiên" ở tiêu đề mục: danh sách phân trang, app không biết tổng số phiên.
 - Bỏ mục "Trạng thái tài khoản", vị trí "Đà Nẵng" và nút "Đăng xuất tất cả thiết bị khác": chưa có dữ liệu hoặc API trong Lát 1. Mỗi thiết bị vẫn là một thẻ có nút riêng như đã duyệt.

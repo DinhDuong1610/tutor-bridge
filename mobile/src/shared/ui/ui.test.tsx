@@ -119,6 +119,29 @@ describe("TextField", () => {
     expect(screen.getByLabelText("Tên hiển thị")).toBeOnTheScreen();
     expect(screen.getByRole("alert")).toHaveTextContent("Lỗi: Nhập tên hiển thị.");
   });
+
+  it("draws a primary edge while focused and still calls the form's focus handlers (v2, #278)", async () => {
+    const onFocus = jest.fn();
+    const onBlur = jest.fn();
+    await render(<TextField label="Email" value="" onChangeText={() => undefined} onFocus={onFocus} onBlur={onBlur} />);
+    const input = screen.getByLabelText("Email");
+
+    expect(input).toHaveStyle({ borderColor: colors.border, borderWidth: 1 });
+    await fireEvent(input, "focus");
+    expect(input).toHaveStyle({ borderColor: colors.primary, borderWidth: 2 });
+    await fireEvent(input, "blur");
+    expect(input).toHaveStyle({ borderColor: colors.border, borderWidth: 1 });
+    expect(onFocus).toHaveBeenCalledTimes(1);
+    expect(onBlur).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the danger edge of an error while focused", async () => {
+    await render(<TextField label="Email" value="" onChangeText={() => undefined} error="Email không hợp lệ." />);
+    const input = screen.getByLabelText("Email");
+
+    await fireEvent(input, "focus");
+    expect(input).toHaveStyle({ borderColor: colors.danger, borderWidth: 2 });
+  });
 });
 
 describe("Button", () => {

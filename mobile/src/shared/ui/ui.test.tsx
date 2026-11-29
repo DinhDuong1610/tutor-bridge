@@ -261,6 +261,16 @@ describe("TopAppBar", () => {
     await render(<TopAppBar title="Trang chủ" />);
     expect(screen.queryByRole("button", { name: "Quay lại" })).toBeNull();
   });
+
+  it("uses the heading size below a back button and the title size on a top-level screen (v2 166:3004, #278)", async () => {
+    await render(<TopAppBar title="Bảo mật và phiên" onBack={() => undefined} />);
+    expect(screen.getByRole("header", { name: "Bảo mật và phiên" })).toHaveStyle(typography.heading);
+    const back = StyleSheet.flatten(screen.getByRole("button", { name: "Quay lại" }).props.style);
+    expect(back).toMatchObject({ minWidth: 48, minHeight: 48 });
+
+    await render(<TopAppBar title="Trang chủ" />);
+    expect(screen.getByRole("header", { name: "Trang chủ" })).toHaveStyle(typography.title);
+  });
 });
 
 describe("StickyActionBar", () => {

@@ -8,6 +8,7 @@ import { readWeek, vietnamDate, type WeekPattern } from "@/features/calendar/wee
 import { Button } from "@/shared/ui/Button";
 import { CommandStatus } from "@/shared/ui/CommandStatus";
 import { Notice } from "@/shared/ui/Notice";
+import { PaperCard } from "@/shared/ui/PaperCard";
 import { QueryScreen } from "@/shared/ui/QueryScreen";
 import { StickyActionBar } from "@/shared/ui/StickyActionBar";
 import { TimeChip } from "@/shared/ui/TimeChip";
@@ -130,11 +131,14 @@ function CalendarEditor({
     return (
       <View style={styles.fill}>
         <ScrollView contentContainerStyle={styles.content}>
-          <Text accessibilityRole="header" style={styles.heading}>
-            {applyRange(today)}
-          </Text>
-          <Text style={styles.body}>{weeklySummary(value)}</Text>
-          <Text style={styles.muted}>{`Tổng ${freeCount(windows)} khoảng rảnh trong 8 tuần (tối đa 200).`}</Text>
+          {/* v2 (Figma 90:580, #278): the summary to confirm on one paper card. */}
+          <PaperCard>
+            <Text accessibilityRole="header" style={styles.heading}>
+              {applyRange(today)}
+            </Text>
+            <Text style={styles.body}>{weeklySummary(value)}</Text>
+            <Text style={styles.muted}>{`Tổng ${freeCount(windows)} khoảng rảnh trong 8 tuần (tối đa 200).`}</Text>
+          </PaperCard>
           {freeCount(windows) === 0 ? (
             // TBD #69 (Đính): no approved copy for confirming a calendar with no free time; this is the proposal.
             <Notice tone="warning" message="Sau khi xác nhận, phụ huynh sẽ không tìm thấy bạn cho tới khi bạn thêm lịch rảnh." />
@@ -189,7 +193,10 @@ function CalendarEditor({
           />
         ) : null}
         {empty ? null : <Legend />}
-        <WeekAvailability value={value} onChange={setValue} saved={read.available} />
+        {/* v2 (Figma 90:580, #278): the week on one paper card, as PH04. */}
+        <PaperCard style={styles.week}>
+          <WeekAvailability value={value} onChange={setValue} saved={read.available} />
+        </PaperCard>
       </ScrollView>
       {noFreeTime || hasChanges ? (
         <StickyActionBar>
@@ -231,6 +238,8 @@ function Legend() {
 }
 
 const styles = StyleSheet.create({
+  // The days carry their own rules and padding.
+  week: { gap: 0, paddingVertical: 0 },
   fill: { flex: 1 },
   content: { gap: spacing.md, paddingBottom: spacing.lg },
   heading: { ...typography.heading, color: colors.text },

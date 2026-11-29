@@ -271,6 +271,32 @@ describe("COM01 Hộp thông báo", () => {
       expect(posts(server)).toHaveLength(1);
     });
 
+    it("after an unknown outcome, opens the class once when 'Thử lại' with the same key is confirmed", async () => {
+      let attempts = 0;
+      server = mockApi({
+        "GET /me/notifications": () => page([CLASS]),
+        "POST /notifications/{notificationId}/read": () => {
+          attempts += 1;
+          return attempts === 1 ? Promise.reject(new TypeError("Network request failed")) : markedRead(CLASS);
+        },
+      });
+      const onOpenClass = jest.fn();
+      await renderInbox("PARENT", onOpenClass);
+      await screen.findByText("Lớp học đã được chốt");
+
+      await press("Lớp học đã được chốt, Chưa đọc, 21:02 17/11/2026");
+      await screen.findByText(/Chưa rõ kết quả/);
+      expect(onOpenClass).not.toHaveBeenCalled();
+
+      await press("Thử lại");
+
+      await waitFor(() => expect(onOpenClass).toHaveBeenCalledWith(CLASS.targetId));
+      expect(onOpenClass).toHaveBeenCalledTimes(1);
+      const keys = posts(server).map((r) => r.headers.get("Idempotency-Key"));
+      expect(keys).toHaveLength(2);
+      expect(keys[1]).toBe(keys[0]);
+    });
+
     it("opens the class of a notification already read without sending anything", async () => {
       server = mockApi({ "GET /me/notifications": () => page([CLASS_READ, EXPIRED]) });
       const onOpenClass = jest.fn();

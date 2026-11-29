@@ -44,15 +44,15 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   scroll: { flexGrow: 1, backgroundColor: colors.background },
   band: {
-    gap: 10,
-    padding: 18,
+    gap: spacing.sm,
+    padding: spacing.md,
     borderBottomLeftRadius: radius.lg,
     borderBottomRightRadius: radius.lg,
     backgroundColor: colors.surface,
   },
-  titles: { gap: 2 },
+  titles: { gap: spacing.xs },
   title: { ...typography.title, color: colors.text },
   // textMuted on surface: 5.44:1.
   lead: { ...typography.body, color: colors.textMuted },
-  body: { flexGrow: 1, gap: 14, paddingHorizontal: spacing.md, paddingTop: 18, paddingBottom: spacing.lg },
+  body: { flexGrow: 1, gap: spacing.md, paddingHorizontal: spacing.md, paddingTop: spacing.md, paddingBottom: spacing.lg },
 });

@@ -1,8 +1,9 @@
 # COM01 Hộp thông báo
 
-- **Trạng thái thiết kế:** Đã duyệt v1 (Đính, 10/11/2026); khung TBD chưa duyệt
+- **Trạng thái thiết kế:** Đã duyệt v2 "Xưởng hình giấy" (Đính, 29/11/2026, #278); trước đó: Đã duyệt v1 (Đính, 10/11/2026); khung TBD chưa duyệt
 - **Version Figma:** `Lát 1 v1 2026-11-10` (named version lưu tay trong Figma)
 - **Node:** section [38:475](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=38-475)
+- **Node v2 "Xưởng hình giấy":** [89:773](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=89-773), [89:837](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=89-837); version Figma v2: TBD (chờ Đính lưu named version, #278)
 - **Kênh:** Android
 - **Route (đề xuất, Issue giao diện được chỉnh nếu xung đột router):** `/parent/notifications`, `/tutor/notifications`
 - **Issue giao diện:** #74
@@ -56,6 +57,9 @@ Nguyên văn trong Figma; câu chung lấy từ [04](../04-trang-thai-cau-chu.md
 
 ## Khác so với đặc tả và câu hỏi còn mở
 
+- Áp dụng v2 "Xưởng hình giấy" (#278, PR 5), chỉ đổi phần nhìn: nội dung trên tờ giấy trắng (`PaperCard`), tiêu đề mục có đường kẻ (`SectionHeader`), nút có mép giấy. Huy giao agent chọn ngày 30/11/2026, Đính rà trong PR: giữ nguyên câu chữ và hành vi đã duyệt; phần frame cần dữ liệu hoặc chức năng chưa có thì bỏ (#278 quyết định 3).
+- Mỗi thông báo là một tờ giấy; chưa đọc nền `accentSurface` (vẫn có chấm, chữ đậm và chữ "Chưa đọc"); khi nhấn đổi nền, không mờ đi.
+- Bỏ nút "Đánh dấu đã đọc" toàn bộ, bộ lọc "Tất cả / Chưa đọc / Đề nghị / Lớp học", nhóm "Hôm nay / Trước đó" và icon theo loại: chức năng hoặc câu chữ mới. Chỉ sửa style của `NotificationsScreen.tsx`, để #280 (TB-74) gộp không xung đột.
 - TBD: eventType là chuỗi tự do: bảng eventType sang câu chữ là đề xuất.
 - TBD: Thông báo "kết quả xác minh" có trong Lát 1 không.
 - Câu Figma không có, Đính chốt ngày 28/11/2026 (#74):

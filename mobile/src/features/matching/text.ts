@@ -40,20 +40,21 @@ export function detailScheduleText(windows: readonly Window[]): string {
   return `Đủ ${windows.length} buổi: ${scheduleGroups(windows)}, từ ${from} đến ${last}. Giờ này chưa giữ chỗ.`;
 }
 
-/** "Thứ 2 và Thứ 4, 18:00–19:30; Thứ 6, 19:30–21:00": days grouped by time, earliest weekday first. */
+/**
+ * "Thứ 4 và Thứ 2, 18:00–19:30; Thứ 6, 19:30–21:00": days grouped by time, in the order of their first
+ * session, as the approved frames name them (Đính, 29/11/2026: a cycle starting on Thứ 4 reads "Thứ 4 và Thứ 2").
+ */
 function scheduleGroups(windows: readonly Window[]): string {
   const days = new Map<string, Set<number>>();
-  for (const w of windows) {
+  // Chronological, so the Map and each Set keep the order of first appearance.
+  const sorted = [...windows].sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime());
+  for (const w of sorted) {
     const time = `${formatTime(w.start)}–${formatTime(w.end)}`;
     const set = days.get(time) ?? new Set<number>();
     set.add(vietnamWeekday(w.start));
     days.set(time, set);
   }
-  const groups = [...days.entries()]
-    .map(([time, set]) => ({ time, days: [...set].sort((a, b) => a - b) }))
-    .sort((a, b) => a.days[0] - b.days[0] || a.time.localeCompare(b.time))
-    .map((group) => `${joinDays(group.days)}, ${group.time}`);
-  return groups.join("; ");
+  return [...days.entries()].map(([time, set]) => `${joinDays([...set])}, ${time}`).join("; ");
 }
 
 const SHORT_DAYS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"] as const;

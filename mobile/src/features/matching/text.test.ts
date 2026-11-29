@@ -31,6 +31,17 @@ describe("PH06 card text", () => {
     ).toBe("Giờ chung: đủ 3 buổi, Thứ 2, Thứ 4 và Thứ 6, 18:00–19:00");
   });
 
+  it("names the days in the order of the first sessions, as the approved frames do (Đính, 29/11/2026)", () => {
+    // The cycle starts on Thứ 4 18/11: "Thứ 4 và Thứ 2", whatever order the server sends them in.
+    expect(
+      commonScheduleText([at("2026-11-23", "18:00", "19:30"), at("2026-11-18", "18:00", "19:30"), at("2026-11-25", "18:00", "19:30")]),
+    ).toBe("Giờ chung: đủ 3 buổi, Thứ 4 và Thứ 2, 18:00–19:30");
+    // Groups of different times follow the same order: the first session of each.
+    expect(commonScheduleText([at("2026-11-20", "19:30", "21:00"), at("2026-11-19", "18:00", "19:00")])).toBe(
+      "Giờ chung: đủ 2 buổi, Thứ 5, 18:00–19:00; Thứ 6, 19:30–21:00",
+    );
+  });
+
   it("a session late in the evening in Vietnam is on that Vietnam day, not the UTC one", () => {
     // 23:00 Thứ 2 in Vietnam is 16:00 Monday UTC; 06:00 Thứ 3 in Vietnam is still Monday in UTC.
     expect(commonScheduleText([at("2026-12-01", "06:00", "07:00")])).toBe("Giờ chung: đủ 1 buổi, Thứ 3, 06:00–07:00");
@@ -45,7 +56,7 @@ describe("PH06 card text", () => {
   it("PH07 writes the common sessions with the first and last day of the cycle", () => {
     const sessions = [at("2026-11-18", "18:00", "19:30"), at("2026-12-14", "18:00", "19:30"), at("2026-11-23", "18:00", "19:30")];
     expect(detailScheduleText(sessions)).toBe(
-      "Đủ 3 buổi: Thứ 2 và Thứ 4, 18:00–19:30, từ 18/11 đến 14/12/2026. Giờ này chưa giữ chỗ.",
+      "Đủ 3 buổi: Thứ 4 và Thứ 2, 18:00–19:30, từ 18/11 đến 14/12/2026. Giờ này chưa giữ chỗ.",
     );
     // Across a new year the first day keeps its year.
     expect(detailScheduleText([at("2026-12-28", "18:00", "19:30"), at("2027-01-04", "18:00", "19:30")])).toBe(

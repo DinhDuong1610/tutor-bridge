@@ -7,7 +7,9 @@ import { useStudents } from "@/features/students/api";
 import { Button } from "@/shared/ui/Button";
 import { CycleStrip } from "@/shared/ui/CycleStrip";
 import type { IconName } from "@/shared/ui/Icon";
+import { PaperCard } from "@/shared/ui/PaperCard";
 import { QueryScreen } from "@/shared/ui/QueryScreen";
+import { SectionHeader } from "@/shared/ui/SectionHeader";
 import { StatusLabel, type StatusTone } from "@/shared/ui/StatusLabel";
 import { StickyActionBar } from "@/shared/ui/StickyActionBar";
 import { colors, spacing, typography } from "@/shared/ui/theme";
@@ -128,8 +130,11 @@ function Detail({
         {switcher}
         <View style={styles.padded}>
           {staleNotice}
-          {label ? <StatusLabel {...label} /> : null}
-          <View style={styles.people}>{children}</View>
+          {/* v2 agreement ticket (Figma 89:345, #278): the class's state and people on one paper card. */}
+          <PaperCard>
+            {label ? <StatusLabel {...label} /> : null}
+            <View style={styles.people}>{children}</View>
+          </PaperCard>
           <Section title="Mục tiêu đã chốt">
             <Text style={styles.value}>{cls.goal}</Text>
           </Section>
@@ -150,13 +155,12 @@ function Detail({
   );
 }
 
+/** A ruled heading and its content on a paper card (v2, Figma 89:345, #278). */
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View style={styles.section}>
-      <Text accessibilityRole="header" style={styles.sectionTitle}>
-        {title}
-      </Text>
-      {children}
+      <SectionHeader title={title} />
+      <PaperCard style={styles.sectionCard}>{children}</PaperCard>
     </View>
   );
 }
@@ -176,8 +180,8 @@ const styles = StyleSheet.create({
   content: { gap: spacing.md, paddingBottom: spacing.lg },
   padded: { paddingHorizontal: spacing.md, gap: spacing.lg },
   people: { gap: spacing.sm },
-  section: { gap: spacing.xs },
-  sectionTitle: { ...typography.heading, color: colors.text },
+  section: { gap: spacing.sm },
+  sectionCard: { gap: spacing.xs },
   label: { ...typography.caption, color: colors.textMuted },
   value: { ...typography.body, color: colors.text },
   price: { ...typography.bodyStrong, color: colors.text },

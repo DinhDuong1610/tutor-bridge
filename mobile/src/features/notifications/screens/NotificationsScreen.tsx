@@ -117,8 +117,8 @@ export function NotificationsScreen({ role, onOpenClass }: Props) {
 type ItemProps = { notification: Notification; title: string; opensClass: boolean; disabled: boolean; onOpen: () => void };
 
 /**
- * Figma `NotificationItem`: unread has the tinted background, a dot, a heavier title and the words
- * "Chưa đọc", so the state never depends on colour alone. An unread item can be pressed to mark it read; a read
+ * Figma `NotificationItem`, v2 a paper row (Figma 89:345, #278): unread has the tinted background, a dot, a
+ * heavier title and the words "Chưa đọc", so the state never depends on colour alone. An unread item can be pressed to mark it read; a read
  * one only when it leads to a class (CL01).
  */
 function NotificationItem({ notification, title, opensClass, disabled, onOpen }: ItemProps) {
@@ -162,14 +162,19 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     gap: spacing.sm,
     minHeight: minTouchSize,
-    paddingVertical: spacing.sm,
+    paddingVertical: 12,
     paddingHorizontal: spacing.md,
-    borderRadius: radius.sm,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.divider,
+    backgroundColor: colors.card,
   },
-  itemUnread: { backgroundColor: colors.infoSurface },
-  pressed: { opacity: 0.6 },
-  // Centred on the first line of the title (body line height 24).
-  dot: { width: spacing.sm, height: spacing.sm, marginTop: spacing.sm, borderRadius: radius.full, backgroundColor: colors.primary },
+  // text on accentSurface: 12.26:1, textMuted 5.52:1.
+  itemUnread: { backgroundColor: colors.accentSurface },
+  // Not see-through when pressed (Đính, #192).
+  pressed: { backgroundColor: colors.surface },
+  // Centred on the first line of the title (body line height 21).
+  dot: { width: spacing.sm, height: spacing.sm, marginTop: 6, borderRadius: radius.full, backgroundColor: colors.primary },
   text: { flex: 1, gap: spacing.xs },
   title: { ...typography.body, color: colors.text },
   titleUnread: { fontFamily: fonts.semiBold },

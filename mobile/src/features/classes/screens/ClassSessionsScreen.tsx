@@ -8,7 +8,7 @@ import { Button } from "@/shared/ui/Button";
 import { QueryScreen } from "@/shared/ui/QueryScreen";
 import { SessionCard } from "@/shared/ui/SessionCard";
 import { StatusLabel } from "@/shared/ui/StatusLabel";
-import { colors, minTouchSize, radius, spacing, typography } from "@/shared/ui/theme";
+import { colors, minTouchSize, radius, shadows, spacing, typography } from "@/shared/ui/theme";
 import { combine, useClass, useSessions, useTutorName } from "../api";
 import { ClassChild } from "../components/ClassChild";
 import {
@@ -285,16 +285,25 @@ const styles = StyleSheet.create({
   padded: { paddingHorizontal: spacing.md, gap: spacing.md },
   lead: { ...typography.body, color: colors.textMuted },
   list: { gap: spacing.sm },
-  weekBar: { gap: spacing.xs, padding: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surface },
+  // v2 desk calendar strip (Figma `DeskCalendarStrip` 87:114, #278): the week switcher on a paper card.
+  weekBar: {
+    gap: spacing.xs,
+    padding: spacing.sm,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.divider,
+    backgroundColor: colors.card,
+    boxShadow: shadows.paper,
+  },
   weekLabel: { ...typography.bodyStrong, color: colors.text, textAlign: "center" },
   weekButtons: { flexDirection: "row", justifyContent: "space-between" },
   action: { minHeight: minTouchSize, justifyContent: "center", paddingHorizontal: spacing.sm, borderRadius: radius.sm },
-  actionPressed: { backgroundColor: colors.infoSurface },
+  actionPressed: { backgroundColor: colors.accentSurface },
   actionText: { ...typography.label, color: colors.primary },
   actionDisabled: { color: colors.textMuted },
   backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: `${colors.text}66` }, // as ConfirmSheet
   fill: { flex: 1 },
-  sheet: { gap: spacing.md, padding: spacing.md, borderTopLeftRadius: radius.md, borderTopRightRadius: radius.md, backgroundColor: colors.background },
+  sheet: { gap: spacing.md, padding: spacing.md, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, backgroundColor: colors.background },
   handle: { alignSelf: "center", width: 32, height: 4, borderRadius: radius.full, backgroundColor: colors.border },
   sheetTitle: { ...typography.heading, color: colors.text },
   fieldLabel: { ...typography.caption, color: colors.textMuted },

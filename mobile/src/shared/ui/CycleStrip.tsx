@@ -92,8 +92,8 @@ const stampText = StyleSheet.create({
 
 const styles = StyleSheet.create({
   strip: {
-    gap: 10,
-    padding: 14,
+    gap: spacing.sm,
+    padding: spacing.md,
     borderWidth: 1,
     borderColor: colors.divider,
     borderRadius: radius.lg,
@@ -106,17 +106,17 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     flexBasis: 64,
     alignItems: "center",
-    gap: 6,
+    gap: spacing.sm,
     paddingVertical: spacing.sm,
-    paddingHorizontal: 6,
+    paddingHorizontal: spacing.xs,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.divider,
     backgroundColor: colors.background,
   },
   weekLabel: { ...typography.badge, color: colors.textMuted },
-  rings: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 5 },
-  stamp: { minWidth: 24, minHeight: 24, paddingHorizontal: 2, alignItems: "center", justifyContent: "center", borderRadius: radius.full },
+  rings: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: spacing.xs },
+  stamp: { minWidth: 24, minHeight: 24, paddingHorizontal: spacing.xs, alignItems: "center", justifyContent: "center", borderRadius: radius.full },
   stampText: { ...typography.badge, fontVariant: ["tabular-nums"] },
   // The accent ring is decoration beside the number and the week's spoken label (accent 3.29:1 on card).
   needed: { borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.accent, backgroundColor: colors.card },

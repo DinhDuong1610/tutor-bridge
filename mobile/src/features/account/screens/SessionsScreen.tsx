@@ -25,8 +25,9 @@ export function SessionsScreen({ onChangePassword }: { onChangePassword: () => v
     <QueryScreen title="Bảo mật và phiên" query={sessions}>
       {(data) => (
         <ScrollView contentContainerStyle={styles.list}>
-          {/* v2 numbers the sections (Figma 166:3029); "2 phiên" is left out: the list is paged, so the app does not know the total. */}
-          <SectionHeader index="01" title="Thiết bị đang đăng nhập" />
+          {/* v2 ruled heading (Figma 166:3029), without its "01": these sections are not a sequence (08-chong-ai-slop.md).
+              "2 phiên" is left out: the list is paged, so the app does not know the total. */}
+          <SectionHeader title="Thiết bị đang đăng nhập" />
           {data.pages.every((page) => page.items.length === 0) ? (
             <Notice tone="info" message="Không có phiên đăng nhập nào." />
           ) : null}
@@ -41,7 +42,7 @@ export function SessionsScreen({ onChangePassword }: { onChangePassword: () => v
               onPress={() => void sessions.fetchNextPage()}
             />
           ) : null}
-          <SectionHeader index="02" title="Mật khẩu" />
+          <SectionHeader title="Mật khẩu" />
           <PaperCard>
             {/* Đính 13/11/2026 (#143): every device, this one too (UC01, AC-UC01-03). */}
             <Text style={styles.note}>Sau khi đổi, mọi thiết bị, kể cả máy này, sẽ bị đăng xuất.</Text>
@@ -159,7 +160,7 @@ const styles = StyleSheet.create({
   actions: { gap: spacing.sm },
   note: { ...typography.body, color: colors.text },
   // A pill with words, not colour alone (v2 "Thiết bị này", Figma 166:3044).
-  badge: { ...typography.badge, alignSelf: "flex-start", paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.full, overflow: "hidden" },
+  badge: { ...typography.badge, alignSelf: "flex-start", paddingHorizontal: spacing.sm, paddingVertical: spacing.xs / 2, borderRadius: radius.full, overflow: "hidden" },
   // success on successSurface: 5.79:1; textMuted on surface: 5.44:1.
   badgeCurrent: { color: colors.success, backgroundColor: colors.successSurface },
   badgeRevoked: { color: colors.textMuted, backgroundColor: colors.surface },

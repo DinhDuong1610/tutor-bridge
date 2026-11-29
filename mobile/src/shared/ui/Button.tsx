@@ -59,7 +59,7 @@ export function buttonStyle(variant: "primary" | "secondary", pressed: boolean, 
 const styles = StyleSheet.create({
   base: {
     minHeight: minTouchSize,
-    paddingHorizontal: 18,
+    paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     // The paper edge sits below the button, so leave room for it in the layout.
     marginBottom: PRESS_DEPTH.primary,

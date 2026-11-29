@@ -17,7 +17,7 @@ Từ 30/11/2026 component mobile vẽ theo bộ v2 (Figma `87:6`/`87:7`). Tên c
 | `ConfirmSheet.tsx` | | Bo trên `lg` | |
 | `PaperCard.tsx` (mới, PR 2a) | `PC / Paper Card`, `LoginSheet` `166:2987` | Tờ giấy trắng bo `lg`, viền `divider`, bóng `paper`; chứa form hoặc nhóm dòng | |
 | `LinkButton.tsx` (mới, PR 2a) | "Quên mật khẩu?", "Đăng ký ngay" `166:2998`, `166:3003` | Liên kết chữ `primary`, vai trò nút, vùng chạm 48 | Câu chữ giữ của màn đã duyệt |
-| `SectionHeader.tsx` (mới, PR 2a) | Dòng `RH_*` `166:3011`, `166:3080` | Tiêu đề mục, số thứ tự tùy chọn, đường kẻ mảnh, chữ phụ cuối dòng | Viết thường đầu câu, không viết hoa toàn bộ (02); số ẩn khỏi trình đọc màn hình |
+| `SectionHeader.tsx` (mới, PR 2a) | Dòng `RH_*` `166:3011`, `166:3080` | Tiêu đề mục, số thứ tự tùy chọn, đường kẻ mảnh, chữ phụ cuối dòng | Viết thường đầu câu, không viết hoa toàn bộ (02); số chỉ dùng cho trình tự thật (08), ẩn khỏi trình đọc màn hình |
 | `BrandMark.tsx` (mới, PR 2a) | `PC / Logo / Mark` `77:7` | Logo cầu vòm vẽ bằng `react-native-svg`, màu `accent`, kèm chữ "TutorBridge" | |
 | `Notice`, `TimeChip`, `StudentSwitcher`, `StickyActionBar`, `PriceBlock`, `VerificationLabel`, `FileRow` | | Chỉ đổi màu qua token | Đổi hình khi làm nhóm màn dùng chúng, nếu frame v2 khác |
 

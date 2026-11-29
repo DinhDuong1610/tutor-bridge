@@ -239,7 +239,7 @@ describe("PH09 Chi tiết đề nghị", () => {
       "Điều kiện đã gửi (không đổi được)",
       `Mục tiêu: ${GOAL}`,
       "375.000 ₫ / buổi 90 phút",
-      "8 buổi, Thứ 2 và Thứ 4, 18:00–19:30, từ 18/11 đến 14/12/2026",
+      "8 buổi, Thứ 4 và Thứ 2, 18:00–19:30, từ 18/11 đến 14/12/2026",
       "Vòng nét đứt: buổi trong đề nghị, chưa chốt, chưa giữ chỗ.",
       "Gửi lúc 18:00 18/11/2026",
     ]) {

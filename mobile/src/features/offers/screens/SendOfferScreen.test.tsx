@@ -260,6 +260,17 @@ describe("PH08 Xem lại và gửi đề nghị", () => {
     expect(screen.queryByRole("button", { name: "Gửi đề nghị" })).toBeNull();
   });
 
+  it("a tutor who is not a candidate of the run is not offered, and is not called an old version (Huy, #276)", async () => {
+    api = server(undefined, () => json(200, { ...run(), candidates: [] }));
+    const { onFindAgain } = await renderSend();
+
+    expect(await screen.findByText("Hồ sơ có thể đã ẩn hoặc thay đổi. Quay lại danh sách và tìm lại để có kết quả mới.")).toBeTruthy();
+    expect(screen.queryByText(/Nhu cầu đã có bản mới/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Gửi đề nghị" })).toBeNull();
+    await press("Tìm lại gia sư");
+    expect(onFindAgain).toHaveBeenCalled();
+  });
+
   it("an unknown outcome blocks a second send; 'Thử lại' resends the same key and gets the first offer (INV-20)", async () => {
     let calls = 0;
     api = server(() => (++calls === 1 ? problem(503, "UNAVAILABLE", "Dịch vụ tạm gián đoạn.") : json(201, offer)));

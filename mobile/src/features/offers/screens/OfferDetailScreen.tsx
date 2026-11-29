@@ -174,12 +174,20 @@ function Detail({
           <Text style={styles.body}>{`Mục tiêu: ${offer.goalSnapshot}`}</Text>
           <PriceBlock priceVndSession={offer.priceVndSession} durationMinutes={offer.durationMinutes} rateVnd60={offer.rateVnd60} />
         </View>
-        <CycleStrip
-          heading={cycleScheduleText(offer.schedule)}
-          perWeek={offer.frequencyPer7Days}
-          booked={offer.state === "ACCEPTED"}
-          caption={offer.state === "ACCEPTED" ? "Chấm đặc: buổi đã chốt." : "Vòng nét đứt: buổi trong đề nghị, chưa chốt, chưa giữ chỗ."}
-        />
+        {offer.state === "ACCEPTED" ? (
+          // The class was set: every session of the offer is booked, a solid dot each (CL01's marks, #272).
+          <CycleStrip
+            heading={cycleScheduleText(offer.schedule)}
+            marks={Array.from({ length: 4 }, () => Array.from({ length: offer.frequencyPer7Days }, () => "scheduled" as const))}
+            caption="Chấm đặc: buổi đã chốt."
+          />
+        ) : (
+          <CycleStrip
+            heading={cycleScheduleText(offer.schedule)}
+            perWeek={offer.frequencyPer7Days}
+            caption="Vòng nét đứt: buổi trong đề nghị, chưa chốt, chưa giữ chỗ."
+          />
+        )}
         <Text style={styles.caption}>{`Gửi lúc ${formatDateTime(offer.sentAt)}`}</Text>
       </ScrollView>
       {bar ? <StickyActionBar>{bar}</StickyActionBar> : null}

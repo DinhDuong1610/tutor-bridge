@@ -173,11 +173,17 @@ function Review({
   return (
     <View style={styles.fill}>
       <ScrollView contentContainerStyle={styles.content}>
-        {blocked ? (
+        {oldVersion ? (
           <Notice
             tone="warning"
             message="Nhu cầu đã có bản mới từ lúc bạn tìm. Đề nghị này dựa trên bản cũ nên không gửi được. Tìm lại từ bản đang hiệu lực."
           />
+        ) : blocked ? (
+          // A tutor the run does not have (an old or wrong link): PH07's "Không còn khả dụng" (Huy, #276).
+          <>
+            <Notice tone="danger" message="Không tìm thấy nội dung này. Có thể nó đã bị xóa hoặc bạn không có quyền xem." />
+            <Text style={styles.bodyMuted}>Hồ sơ có thể đã ẩn hoặc thay đổi. Quay lại danh sách và tìm lại để có kết quả mới.</Text>
+          </>
         ) : termsChanged ? (
           <Notice tone="warning" message="Giá hoặc lịch của gia sư đã thay đổi. Hãy xem lại trước khi gửi." />
         ) : null}

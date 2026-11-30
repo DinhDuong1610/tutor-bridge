@@ -373,7 +373,7 @@ describe("COM01 Hộp thông báo", () => {
       expect(posts(server)).toHaveLength(0);
     });
 
-    it("only marks the tutor's offer notification read: GS05 is not there yet", async () => {
+    it("marks the tutor's offer notification read, then opens the offer on GS05 once the server confirms (#74)", async () => {
       const SENT = note("3e0f7c61-5d84-4dba-8d76-9a4c3f5e2b43", "OFFER_SENT", "2026-11-18T02:15:00Z");
       server = mockApi({
         "GET /me/notifications": () => page([SENT]),
@@ -386,11 +386,9 @@ describe("COM01 Hộp thông báo", () => {
 
       await press("Bạn có đề nghị nhận lớp mới, Chưa đọc, 09:15 18/11/2026");
 
-      expect(await screen.findByText("Đã đọc, 09:15 18/11/2026")).toBeOnTheScreen();
-      expect(onOpenOffer).not.toHaveBeenCalled();
+      await waitFor(() => expect(onOpenOffer).toHaveBeenCalledWith(SENT.targetId));
+      expect(onOpenOffer).toHaveBeenCalledTimes(1);
       expect(onOpenClass).not.toHaveBeenCalled();
-      // Read now, it leads nowhere, so it is no longer a button.
-      expect(screen.queryByRole("button", { name: /Bạn có đề nghị nhận lớp mới/ })).toBeNull();
     });
 
     it("stays on the inbox when the mark is refused or in doubt", async () => {

@@ -45,6 +45,7 @@ export function useSendOffer() {
         },
       }),
     ),
+    { commandType: "SEND_OFFER" },
   );
   const sent = command.state === "confirmed";
   useEffect(() => {
@@ -132,6 +133,7 @@ export function useCancelOffer() {
         body: { reasonCode: "PARENT_CANCELLED" },
       }),
     ),
+    { commandType: "CANCEL_OFFER" },
   );
   const done = command.state === "confirmed";
   useEffect(() => {
@@ -157,6 +159,7 @@ export function useAcceptOffer() {
         body: { acceptUnchangedTerms: true },
       }),
     ),
+    { commandType: "ACCEPT_OFFER" },
   );
   useRefreshAfter(command.state, queryClient);
   return command;
@@ -175,6 +178,7 @@ export function useRejectOffer() {
         body: { reasonCode },
       }),
     ),
+    { commandType: "REJECT_OFFER" },
   );
   useRefreshAfter(command.state, queryClient);
   return command;

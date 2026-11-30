@@ -46,6 +46,7 @@ export function useReplaceTutorCalendar() {
         body: { timezone: "Asia/Ho_Chi_Minh", windows },
       }),
     ),
+    { commandType: "REPLACE_TUTOR_CALENDAR" },
   );
   const saved = command.state === "confirmed" ? command.result : undefined;
   useEffect(() => {

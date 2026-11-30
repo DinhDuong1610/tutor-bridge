@@ -57,9 +57,8 @@ export function OfferDetailScreen({ offerId, onBack, onFindTutors, onOpenClass, 
           revision={loaded.offer}
           students={loaded.students}
           name={nameOf(names, loaded.offer.data.tutorId)}
-          onReload={async () => {
-            await offer.refetch();
-          }}
+          // True only when a fresh revision arrived: a failed reread keeps the stale one on screen.
+          onReload={async () => !(await offer.refetch()).isError}
           onFindTutors={onFindTutors}
           onOpenClass={onOpenClass}
           onCancelled={onCancelled}
@@ -85,7 +84,8 @@ function Detail({
   revision: { data: Offer; etag: string };
   students: Child[];
   name: string;
-  onReload: () => Promise<void>;
+  /** Reads the offer again; false when the read failed and the old revision is still on screen. */
+  onReload: () => Promise<boolean>;
 } & Omit<Props, "offerId" | "onBack">) {
   const offer = revision.data;
   // The child of the offer's need, for the switcher: the need is read once the offer is known.
@@ -111,8 +111,10 @@ function Detail({
   const label = offerLabel(offer);
   const pending = offer.state === "PENDING";
   const reason = pending || offer.state === "ACCEPTED" ? null : offerLine(offer, new Date());
+  // After a 412 the answer stays locked until a new revision and its ETag are on screen (INV-23): a reread
+  // that fails keeps the lock, or the next answer would be sent against the stale ETag again (Codex, #288).
   const reload = async () => {
-    await onReload();
+    if (!(await onReload())) return;
     cancel.reset();
   };
 

@@ -310,6 +310,35 @@ describe("PH09 Chi tiết đề nghị", () => {
     expect(calls).toBe(1);
   });
 
+  it("a reload that fails after a 412 keeps the cancel locked until a new revision arrives (INV-23)", async () => {
+    let reads = 0;
+    let failing = false;
+    const pending = offer(LAN);
+    api = routes([], {
+      "GET /offers/{offerId}": () => {
+        reads += 1;
+        return failing ? problem(503, "SERVICE_BUSY", "Dịch vụ tạm gián đoạn.") : withEtag({ ...pending, revision: reads }, reads);
+      },
+      "POST /offers/{offerId}/cancel": () => problem(412, "VERSION_CONFLICT", "Dữ liệu đã thay đổi."),
+    });
+    await renderDetail(pending.id);
+    await screen.findByRole("header", { name: "Nguyễn Thị Lan" });
+    await press("Hủy đề nghị");
+    await pressInSheet("Hủy đề nghị");
+    await screen.findByText("Dữ liệu đã thay đổi từ lúc bạn mở. Tải lại để xem bản mới; phần bạn đã nhập hợp lệ được giữ lại.");
+
+    failing = true;
+    await press("Tải lại");
+    expect(
+      await screen.findByText("Không cập nhật được. Đang hiển thị dữ liệu đã tải trước đó.", {}, { timeout: 20_000 }),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Hủy đề nghị" })).toBeDisabled();
+
+    failing = false;
+    await press("Tải lại");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Hủy đề nghị" })).toBeEnabled());
+  }, 40_000);
+
   it("an unknown outcome retries the cancel with the same key (INV-20)", async () => {
     let calls = 0;
     const pending = offer(LAN);

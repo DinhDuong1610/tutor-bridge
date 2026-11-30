@@ -1,6 +1,6 @@
 # <MÃ> <Tên màn hình>
 
-Sao chép file này thành `screens/<MÃ>.md` khi màn hình được duyệt. Ảnh là một PNG cho cả section (mọi frame trạng thái), tỉ lệ 1:1, đặt ở `screens/img/<MÃ>-v<n>.png`; bảng Trạng thái liệt kê node từng frame để xem chi tiết. Ảnh của bản cũ giữ lại khi có v mới.
+Sao chép file này thành `screens/<MÃ>.md` khi màn hình được duyệt. Ảnh là một PNG cho cả section (mọi frame trạng thái), tỉ lệ 1:1, đặt ở `screens/img/<MÃ>-v<n>.png`; bảng Trạng thái liệt kê node từng frame để xem chi tiết. Ảnh của bản cũ giữ lại khi có v mới. Ngoại lệ v2 "Xưởng hình giấy" (#278): Figma v2 chỉ có frame chính của mỗi màn, nên ảnh v2 là từng frame (`<MÃ>-v2.png`, frame thứ hai `<MÃ>-v2-2.png`) và các trạng thái vẫn đọc ở ảnh section v1.
 
 - **Trạng thái thiết kế:** Đã duyệt v1 (Đính, ngày)
 - **Version Figma:** `<MÃ> v1 YYYY-MM-DD`

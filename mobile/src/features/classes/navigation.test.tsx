@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { act, fireEvent, renderRouter, screen } from "expo-router/testing-library";
 import { json, mockApi } from "@/shared/test/mockApi";
 import { clearStore, fakeSession, storeSession } from "@/shared/test/session";
@@ -196,5 +197,71 @@ describe("class list route", () => {
 
     await act(async () => fireEvent.press(screen.getByRole("button", { name: "Quay lại" })));
     expect(screen).toHavePathname("/parent/classes");
+  });
+});
+
+describe("choosing another child on a class screen (Codex review of #295)", () => {
+  const serve = () =>
+    mockApi({
+      "GET /students": () => json(200, { items: [MINH, NGOC], nextCursor: null }),
+      "GET /students/{studentId}/needs": () => json(200, { items: [], nextCursor: null }),
+      "GET /students/{studentId}/calendar": () => json(404, {}),
+      "GET /me/offers": () => json(200, { items: [], nextCursor: null }),
+      "GET /me/notifications": () => json(200, { items: [], nextCursor: null }),
+      "GET /me/classes": (request) =>
+        new URL(request.url).searchParams.get("studentId") === MINH.id
+          ? json(200, { items: [{ class: { ...CLASS, state: "ACTIVE" }, nextSession: SESSION }], nextCursor: null })
+          : json(200, { items: [], nextCursor: null }),
+      "GET /tutors/{tutorId}/public-profile": () => json(404, {}),
+      "GET /classes/{classId}": () => json(200, CLASS),
+      "GET /classes/{classId}/sessions": () => json(200, { items: [SESSION], nextCursor: null }),
+    });
+
+  async function toSessionsThenOtherChild() {
+    await act(async () => fireEvent.press(await screen.findByRole("button", { name: "Xem lớp" })));
+    await act(async () => fireEvent.press(await screen.findByRole("button", { name: "Xem lịch lớp" })));
+    expect(screen).toHavePathname(`/parent/classes/${CLASS_ID}/sessions`);
+    await screen.findByText("Toán 8, 1 buổi từ 20/11 đến 20/11/2030");
+    await act(async () => fireEvent.press(screen.getByRole("button", { name: "Đổi con. Đang xem Minh An, lớp 8" })));
+    await act(async () => fireEvent.press(screen.getByRole("radio", { name: "Bảo Ngọc. Lớp 8." })));
+    expect(screen).toHavePathname("/parent/classes");
+    expect(await screen.findByText("Bảo Ngọc chưa có lớp nào. Lớp sẽ hiện ở đây sau khi gia sư chấp nhận đề nghị.")).toBeOnTheScreen();
+  }
+
+  it("from the list: goes back down to the list, with no class screen of the other child left", async () => {
+    storeSession(fakeSession("PARENT"));
+    server = serve();
+    await renderRouter("./src/app", { initialUrl: "/parent/classes" });
+
+    await toSessionsThenOtherChild();
+
+    expect(router.canGoBack()).toBe(false);
+  });
+
+  it("from a link to CL02: the list replaces the class screens", async () => {
+    storeSession(fakeSession("PARENT"));
+    server = serve();
+    await renderRouter("./src/app", { initialUrl: `/parent/classes/${CLASS_ID}` });
+    await act(async () => fireEvent.press(await screen.findByRole("button", { name: "Xem lịch lớp" })));
+    await screen.findByText("Toán 8, 1 buổi từ 20/11 đến 20/11/2030");
+
+    await act(async () => fireEvent.press(screen.getByRole("button", { name: "Đổi con. Đang xem Minh An, lớp 8" })));
+    await act(async () => fireEvent.press(screen.getByRole("radio", { name: "Bảo Ngọc. Lớp 8." })));
+
+    expect(screen).toHavePathname("/parent/classes");
+    expect(await screen.findByText(/^Bảo Ngọc chưa có lớp nào/)).toBeOnTheScreen();
+    expect(router.canGoBack()).toBe(false);
+  });
+
+  it("from PH01 through the list: back from the new list returns to PH01, not to the old class", async () => {
+    storeSession(fakeSession("PARENT"));
+    server = serve();
+    await renderRouter("./src/app", { initialUrl: "/parent" });
+    await act(async () => fireEvent.press(await screen.findByRole("button", { name: "Lớp học" })));
+
+    await toSessionsThenOtherChild();
+
+    await act(async () => router.back());
+    expect(screen).toHavePathname("/parent");
   });
 });

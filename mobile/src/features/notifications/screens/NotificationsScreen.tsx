@@ -1,6 +1,6 @@
 // COM01 Hộp thông báo (UC15, FR-41, TX30). Thiết kế: docs/design/ui/screens/COM01.md
-// Mở thông báo của lớp: đánh dấu đã đọc rồi tới CL01. Thông báo của đề nghị chỉ đánh dấu đã đọc cho tới khi
-// PH09 (#72 PR 2) và GS05 có màn hình đọc một đề nghị.
+// Mở thông báo: đánh dấu đã đọc rồi tới CL01 (lớp) hoặc PH09 (đề nghị, phía phụ huynh). Thông báo đề nghị của
+// gia sư chỉ đánh dấu đã đọc cho tới khi GS05 có màn hình đọc một đề nghị.
 import { formatDateTime } from "@tutorbridge/shared";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -19,36 +19,54 @@ type Props = {
   role: InboxRole;
   /** CL01 of the class a notification is about; the server checks the reader's access again there. */
   onOpenClass?: (classId: string) => void;
+  /** PH09 of the parent's offer a notification is about; the server checks access again there too. */
+  onOpenOffer?: (offerId: string) => void;
 };
 
-/** The class a notification leads to, or null when its screen is not there yet (offers: PH09, GS05). */
-export function classOf(notification: Notification): string | null {
-  return notification.targetType === "CLASS" ? notification.targetId : null;
+/** What a notification opens. */
+export type Target = { kind: "class" | "offer"; id: string };
+
+/** The screen a notification leads to, or null when there is none yet (the tutor's offers: GS05). */
+export function targetOf(role: InboxRole, notification: Notification): Target | null {
+  if (notification.targetType === "CLASS") return { kind: "class", id: notification.targetId };
+  // targetId of an OFFER notification is the offer's id, which PH09 reads.
+  if (notification.targetType === "OFFER" && role === "PARENT") return { kind: "offer", id: notification.targetId };
+  return null;
 }
 
-export function NotificationsScreen({ role, onOpenClass }: Props) {
+type Handlers = Pick<Props, "onOpenClass" | "onOpenOffer">;
+const handlerOf = (target: Target, handlers: Handlers) =>
+  target.kind === "class" ? handlers.onOpenClass : handlers.onOpenOffer;
+
+export function NotificationsScreen({ role, onOpenClass, onOpenOffer }: Props) {
   const notifications = useNotifications();
   const markRead = useMarkNotificationRead();
   // The notification of the last mark, so a retry after an unknown outcome goes to the same one.
   const [markedId, setMarkedId] = useState<string | null>(null);
-  const [markedClass, setMarkedClass] = useState<string | null>(null);
+  const [markedTarget, setMarkedTarget] = useState<Target | null>(null);
 
-  // Once the server confirms the mark, go on to the class, once per confirmed mark. A mark that failed or is in
+  const handlers: Handlers = { onOpenClass, onOpenOffer };
+  const opens = (notification: Notification) => {
+    const target = targetOf(role, notification);
+    return target !== null && handlerOf(target, handlers) !== undefined;
+  };
+
+  // Once the server confirms the mark, go on to its screen, once per confirmed mark. A mark that failed or is in
   // doubt stays here with its message and retry, as before (COM01.md: mark read, then open).
-  const latestOpen = useRef(onOpenClass);
+  const latestHandlers = useRef(handlers);
   useEffect(() => {
-    latestOpen.current = onOpenClass;
+    latestHandlers.current = handlers;
   });
   const confirmed = markRead.state === "confirmed";
   useEffect(() => {
-    if (confirmed && markedClass) latestOpen.current?.(markedClass);
-  }, [confirmed, markedClass]);
+    if (confirmed && markedTarget) handlerOf(markedTarget, latestHandlers.current)?.(markedTarget.id);
+  }, [confirmed, markedTarget]);
 
   function open(notification: Notification) {
-    const classId = classOf(notification);
+    const target = targetOf(role, notification);
     if (notification.read) {
-      // Already read: nothing to mark, only the class to open.
-      if (classId) onOpenClass?.(classId);
+      // Already read: nothing to mark, only the screen to open.
+      if (target) handlerOf(target, handlers)?.(target.id);
       return;
     }
     if (markRead.state === "unknown") {
@@ -61,7 +79,7 @@ export function NotificationsScreen({ role, onOpenClass }: Props) {
       markRead.reset();
     }
     setMarkedId(notification.id);
-    setMarkedClass(classId);
+    setMarkedTarget(target);
     void markRead.submit(notification.id);
   }
 
@@ -91,7 +109,7 @@ export function NotificationsScreen({ role, onOpenClass }: Props) {
                 key={item.id}
                 notification={item}
                 title={eventTitle(role, item.eventType)}
-                opensClass={onOpenClass !== undefined && classOf(item) !== null}
+                opens={opens(item)}
                 disabled={markRead.state === "sending"}
                 onOpen={() => open(item)}
               />
@@ -114,14 +132,14 @@ export function NotificationsScreen({ role, onOpenClass }: Props) {
   );
 }
 
-type ItemProps = { notification: Notification; title: string; opensClass: boolean; disabled: boolean; onOpen: () => void };
+type ItemProps = { notification: Notification; title: string; opens: boolean; disabled: boolean; onOpen: () => void };
 
 /**
  * Figma `NotificationItem`: unread has the tinted background, a dot, a heavier title and the words
  * "Chưa đọc", so the state never depends on colour alone. An unread item can be pressed to mark it read; a read
- * one only when it leads to a class (CL01).
+ * one only when it leads to a screen (CL01, PH09).
  */
-function NotificationItem({ notification, title, opensClass, disabled, onOpen }: ItemProps) {
+function NotificationItem({ notification, title, opens, disabled, onOpen }: ItemProps) {
   const unread = !notification.read;
   const status = `${unread ? "Chưa đọc" : "Đã đọc"}, ${formatDateTime(notification.createdAt)}`;
   const content = (
@@ -134,7 +152,7 @@ function NotificationItem({ notification, title, opensClass, disabled, onOpen }:
     </>
   );
 
-  if (!unread && !opensClass) {
+  if (!unread && !opens) {
     return (
       <View accessible accessibilityLabel={`${title}, ${status}`} style={styles.item}>
         {content}

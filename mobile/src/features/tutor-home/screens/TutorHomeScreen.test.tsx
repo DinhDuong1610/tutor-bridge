@@ -39,23 +39,30 @@ function serve({
   verification: record,
   calendar,
   classes = () => json(200, { items: [], nextCursor: null }),
+  offers = () => json(200, { items: [], nextCursor: null }),
+  notifications = () => json(200, { items: [], nextCursor: null }),
 }: {
   profile?: unknown;
   verification?: unknown;
   calendar?: unknown;
   /** listClasses for "Buổi sắp tới" (#14); by default the tutor has no class. */
   classes?: () => Response;
+  /** listOffers and listOwnNotifications (#14 Q2); by default none. */
+  offers?: () => Response;
+  notifications?: () => Response;
 }) {
   return mockApi({
     "GET /me/tutor-profile": () => (profile ? json(200, profile) : none()),
     "GET /me/tutor-profile/verification": () => (record ? json(200, record) : none()),
     "GET /me/tutor-calendar": () => (calendar ? json(200, calendar) : none()),
     "GET /me/classes": classes,
+    "GET /me/offers": offers,
+    "GET /me/notifications": notifications,
   });
 }
 
 async function renderHome() {
-  const handlers = { onOpen: jest.fn(), onSecurity: jest.fn(), onNotifications: jest.fn(), onOffers: jest.fn(), onClassSessions: jest.fn() };
+  const handlers = { onOpen: jest.fn(), onSecurity: jest.fn(), onNotifications: jest.fn(), onOffers: jest.fn(), onClassSessions: jest.fn(), onOpenOffer: jest.fn() };
   await renderScreen(<TutorHomeScreen {...handlers} now={() => NOW} />, { session: fakeSession("TUTOR") });
   return handlers;
 }
@@ -103,13 +110,20 @@ describe("GS01 Trang chủ gia sư", () => {
     const urls = server.requests.map((request) => new URL(request.url));
     expect(urls.map((url) => url.pathname).sort()).toEqual([
       "/api/v1/me/classes",
+      "/api/v1/me/notifications",
+      "/api/v1/me/offers",
       "/api/v1/me/tutor-calendar",
       "/api/v1/me/tutor-profile",
       "/api/v1/me/tutor-profile/verification",
     ]);
-    // Nothing names the tutor: listClasses takes them from the session and gets only the page size.
-    expect(urls.filter((url) => !url.pathname.endsWith("/me/classes")).every((url) => url.search === "")).toBe(true);
-    expect(urls.find((url) => url.pathname.endsWith("/me/classes"))?.search).toBe("?limit=50");
+    // Nothing names the tutor: the lists take them from the session and get only the page size.
+    const lists = ["/me/classes", "/me/offers", "/me/notifications"];
+    expect(urls.filter((url) => !lists.some((list) => url.pathname.endsWith(list))).every((url) => url.search === "")).toBe(true);
+    expect(urls.filter((url) => lists.some((list) => url.pathname.endsWith(list))).map((url) => url.search)).toEqual([
+      "?limit=50",
+      "?limit=50",
+      "?limit=50",
+    ]);
     expect(server.unexpected).toEqual([]);
     // "Buổi sắp tới" is on since #14 (Đính, 01/12/2026), with the frame "Chưa có lớp" words.
     expect(await screen.findByText("Chưa có buổi học nào. Buổi sẽ hiện ở đây sau khi bạn chấp nhận đề nghị.")).toBeOnTheScreen();
@@ -163,6 +177,81 @@ describe("GS01 Trang chủ gia sư", () => {
 
     await act(async () => fireEvent.press(screen.getByRole("button", { name: "Xem lịch dạy" })));
     expect(onClassSessions).toHaveBeenCalledWith(klass(2).id);
+  });
+
+
+  // Offers and notifications of "Việc đang chờ" and "Thông báo mới" (#14 Q2). Fake data only.
+  const OFFER_SCHEDULE = ["2026-11-18", "2026-11-23"].map((day) => ({
+    start: new Date(`${day}T18:00:00+07:00`).toISOString(),
+    end: new Date(`${day}T19:30:00+07:00`).toISOString(),
+  }));
+  let offerSeq = 0;
+  function anOffer(needId: string, tutorId: string, extra: Record<string, unknown> = {}) {
+    offerSeq += 1;
+    return {
+      id: `1d2e3f4a-5b6c-4d7e-8f9a-0b1c2d3e4f${String(offerSeq).padStart(2, "0")}`,
+      needId,
+      needVersionId: "4e0f7c6b-5d84-4dba-8d76-9a4c3f5e2b43",
+      revision: 1,
+      state: "PENDING",
+      tutorId,
+      goalSnapshot: "Ôn tập phân thức đại số lớp 8.",
+      durationMinutes: 90,
+      frequencyPer7Days: 2,
+      cycleStartDate: "2026-11-18",
+      rateVnd60: 250000,
+      priceVndSession: 375000,
+      schedule: OFFER_SCHEDULE,
+      sentAt: "2026-11-17T11:00:00Z",
+      expiresAt: "2026-11-20T11:00:00Z",
+      reasonCode: null,
+      classId: null,
+      ...extra,
+    };
+  }
+  const note = (n: number, eventType: string, createdAt: string, read = false) => ({
+    id: `2d9e6b50-4c73-4caf-9c65-8f3b2e4d10${String(n).padStart(2, "0")}`,
+    eventType,
+    targetType: eventType === "CLASS_CREATED" ? "CLASS" : "OFFER",
+    targetId: "9f0e8d7c-6b5a-4c3d-8e2f-1a0b9c8d7e6f",
+    targetVersion: "1",
+    createdAt,
+    read,
+  });
+
+  it("#14 a waiting offer comes first in 'Việc cần làm', in the frame's words, and opens GS05", async () => {
+    const waiting = anOffer("5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b", "2d9e6b50-4c73-4caf-9c65-8f3b2e4d1032", { expiresAt: "2026-11-24T11:00:00Z" });
+    server = serve({
+      offers: () =>
+        json(200, { items: [anOffer("5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b", "2d9e6b50-4c73-4caf-9c65-8f3b2e4d1032", { state: "ACCEPTED" }), waiting], nextCursor: null }),
+    });
+    const { onOpenOffer } = await renderHome();
+
+    expect(await screen.findByText("Đề nghị nhận lớp mới, Toán 8 đại số")).toBeOnTheScreen();
+    expect(screen.getByText("Đề nghị đang chờ bạn")).toBeOnTheScreen();
+    // NOW is 22/11/2026 10:00 Vietnam time.
+    expect(screen.getByText("2 buổi, 90 phút, 375.000 ₫ / buổi. Hết hạn lúc 18:00 24/11/2026 (còn 2 ngày).")).toBeOnTheScreen();
+    expect(screen.getAllByText("Đề nghị nhận lớp mới, Toán 8 đại số")).toHaveLength(1);
+    // Before the steps, as the frame "Dữ liệu xấu nhất".
+    const texts = screen.getAllByText(/^(Đề nghị nhận lớp mới|Bước 1)/).map((node) => node.props.children);
+    expect(texts[0]).toBe("Đề nghị nhận lớp mới, Toán 8 đại số");
+
+    await act(async () => fireEvent.press(screen.getByRole("button", { name: "Xem đề nghị" })));
+    expect(onOpenOffer).toHaveBeenCalledWith(waiting.id);
+  });
+
+  it("#14 the tutor's unread notifications, and 'Xem tất cả thông báo' to COM01", async () => {
+    server = serve({
+      notifications: () =>
+        json(200, { items: [note(1, "OFFER_SENT", "2026-11-18T02:15:00Z"), note(2, "CLASS_CREATED", "2026-11-17T14:02:00Z", true)], nextCursor: null }),
+    });
+    const { onNotifications } = await renderHome();
+
+    expect(await screen.findByRole("header", { name: "Thông báo mới" })).toBeOnTheScreen();
+    expect(screen.getByText("Bạn có đề nghị nhận lớp mới")).toBeOnTheScreen();
+    expect(screen.getAllByText(/^Chưa đọc, /)).toHaveLength(1);
+    await act(async () => fireEvent.press(screen.getByRole("button", { name: "Xem tất cả thông báo" })));
+    expect(onNotifications).toHaveBeenCalledTimes(1);
   });
 
   it("#14 a failed class read stays in 'Buổi sắp tới'; the rest of GS01 shows", async () => {
@@ -253,8 +342,11 @@ describe("GS01 Trang chủ gia sư", () => {
 
     expect(await screen.findByText("Đã xác minh: Toán 8, đại số")).toBeOnTheScreen();
     expect(screen.getByText("Phụ huynh có thể thấy và gửi đề nghị cho bạn. Học phí 250.000 ₫ / 60 phút; kinh nghiệm là tự khai.")).toBeOnTheScreen();
-    // Offers are hidden until TB-18, so "Việc cần làm" has nothing to show.
-    expect(screen.queryByText("Việc cần làm")).toBeNull();
+    // No step left and no offer waiting: frame "Chưa có lớp" (23:690) under "Việc cần làm" (#14 Q2).
+    expect(await screen.findByText("Không có việc chờ")).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "Việc cần làm" })).toBeOnTheScreen();
+    expect(screen.getByText("Chưa có đề nghị mới")).toBeOnTheScreen();
+    expect(screen.getByText("Đề nghị từ phụ huynh sẽ hiện ở đây và trong Thông báo.")).toBeOnTheScreen();
   });
 
   it("frame Lỗi tải: the shared error with a retry, and AUTH06 still reachable", async () => {

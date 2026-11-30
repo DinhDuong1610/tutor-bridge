@@ -21,10 +21,15 @@ describe("GS01 with the session", () => {
       "GET /me/tutor-calendar": () => problem(404, "NOT_FOUND", "Không tìm thấy"),
       // "Buổi sắp tới" (#14) reads the tutor's classes on its own.
       "GET /me/classes": () => json(200, { items: [], nextCursor: null }),
+      // GS01's offers in "Việc cần làm" and "Thông báo mới" (#14 Q2).
+      "GET /me/offers": () => json(200, { items: [], nextCursor: null }),
+      "GET /me/notifications": () => json(200, { items: [], nextCursor: null }),
     });
     storeSession(fakeSession("TUTOR"));
     await renderRouter("./src/app", { initialUrl: "/tutor" });
-    await waitFor(() => expect(server.requests).toHaveLength(4));
+    // The profile, verification and calendar reads, and GS01's own lists of classes and offers; "Thông báo mới"
+    // reads only once the home has loaded.
+    await waitFor(() => expect(server.requests).toHaveLength(5));
 
     answerVerification(problem(401, "AUTHENTICATION_REQUIRED", "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."));
 

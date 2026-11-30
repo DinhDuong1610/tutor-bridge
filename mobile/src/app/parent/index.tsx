@@ -15,6 +15,7 @@ export default function ParentHomeRoute() {
       onNotifications={() => router.push("/parent/notifications")}
       onClasses={() => router.push("/parent/classes")}
       onClassSessions={(classId) => router.push({ pathname: "/parent/classes/[classId]/sessions", params: { classId } })}
+      onOpenOffer={(offerId) => router.push({ pathname: "/parent/offers/[offerId]", params: { offerId } })}
     />
   );
 }

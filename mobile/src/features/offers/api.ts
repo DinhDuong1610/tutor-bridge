@@ -94,6 +94,9 @@ export function useNeedOffers(needId: string) {
 /** The offers the signed-in tutor received (GS05); the server returns only the recipient's (INV-06). */
 export const useReceivedOffers = useAllOffers;
 
+/** Every offer the signed-in parent sent, all children (PH01 "Việc đang chờ" keeps the child's own). */
+export const useParentOffers = useAllOffers;
+
 /** getOffer with the ETag of its revision, the If-Match of a cancel. The server checks the parties (INV-06). */
 export function useOffer(offerId: string) {
   return useQuery({

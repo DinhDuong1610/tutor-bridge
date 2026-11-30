@@ -139,6 +139,21 @@ describe("AD04 decision form", () => {
     expect(screen.getByText("Vui lòng sửa các ô được đánh dấu rồi gửi lại.")).toBeTruthy();
   });
 
+  it("after an unknown outcome the recorded line names what was sent, even if the choice changed (Codex, #291)", async () => {
+    const action = vi.fn<Action>().mockResolvedValueOnce({ state: "unknown" }).mockResolvedValueOnce(confirmed("VERIFIED"));
+    renderForm(action);
+
+    await decide("Xác minh");
+    expect(await screen.findByText(/Chưa rõ kết quả/)).toBeTruthy();
+    await userEvent.click(screen.getByRole("radio", { name: /^Từ chối/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Thử lại" }));
+
+    expect(
+      await screen.findByText("Đã ghi kết quả: Xác minh, phạm vi Toán 8, đại số. Hồ sơ đã rời hàng chờ của bạn."),
+    ).toBeTruthy();
+    expect(action.mock.calls[1][0].result).toBe("VERIFIED");
+  });
+
   it("an unknown outcome retries with the same key and blocks a second decision meanwhile (INV-20)", async () => {
     const action = vi.fn<Action>().mockResolvedValueOnce({ state: "unknown" }).mockResolvedValueOnce(confirmed("REJECTED"));
     renderForm(action);

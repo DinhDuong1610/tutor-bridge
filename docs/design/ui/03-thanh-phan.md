@@ -19,7 +19,8 @@ Từ 30/11/2026 component mobile vẽ theo bộ v2 (Figma `87:6`/`87:7`). Tên c
 | `LinkButton.tsx` (mới, PR 2a) | "Quên mật khẩu?", "Đăng ký ngay" `166:2998`, `166:3003` | Liên kết chữ `primary`, vai trò nút, vùng chạm 48 | Câu chữ giữ của màn đã duyệt |
 | `SectionHeader.tsx` (mới, PR 2a) | Dòng `RH_*` `166:3011`, `166:3080` | Tiêu đề mục, số thứ tự tùy chọn, đường kẻ mảnh, chữ phụ cuối dòng | Viết thường đầu câu, không viết hoa toàn bộ (02); số chỉ dùng cho trình tự thật (08), ẩn khỏi trình đọc màn hình |
 | `BrandMark.tsx` (mới, PR 2a) | `PC / Logo / Mark` `77:7` | Logo cầu vòm vẽ bằng `react-native-svg`, màu `accent`, kèm chữ "TutorBridge" | |
-| `Notice`, `TimeChip`, `StudentSwitcher`, `StickyActionBar`, `PriceBlock`, `VerificationLabel`, `FileRow` | | Chỉ đổi màu qua token | Đổi hình khi làm nhóm màn dùng chúng, nếu frame v2 khác |
+| `TimeChip.tsx` (PR 4) | Khung giờ của GS04 `90:742` | Dạng viên thuốc; đang hiệu lực nền `successSurface`, viền và dấu tích `success` | Nháp và đã có buổi giữ hình như v1 (nét đứt, nền `primary`) |
+| `Notice`, `StudentSwitcher`, `StickyActionBar`, `PriceBlock`, `VerificationLabel`, `FileRow` | | Chỉ đổi màu qua token | Đổi hình khi làm nhóm màn dùng chúng, nếu frame v2 khác |
 
 Chưa làm trong code vì Lát 1 chưa có dữ liệu: SignatureTutorCard `87:60` (ảnh gia sư, BR07 không cho ảnh thật), WashiNoteCard `87:149` (nhận xét của gia sư, UC09), DeskCalendarStrip `87:114`, UnifiedMetricStrip `105:836`, FolderTabHeader `105:854`. Thêm vào `shared/ui` khi một màn hình Lát 1 cần.
 

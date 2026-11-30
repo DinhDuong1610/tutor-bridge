@@ -24,15 +24,26 @@ const VARIANTS = {
   booked: { icon: "event", suffix: " đã có buổi", spoken: "đã có buổi, không sửa ở đây" },
 } as const;
 
-/** Figma `TimeChip` (PH04, GS04): one slot of a day in `WeekAvailability`. */
+/**
+ * Figma `TimeChip` (PH04, GS04): one slot of a day in `WeekAvailability`. v2 (Figma 90:580, #278): a slot in
+ * effect is a green pill with a tick, a draft keeps its dashed edge and the word "nháp", a booked one is filled.
+ */
 export function TimeChip({ label, variant, day, onRemove }: Props) {
   const v = VARIANTS[variant];
   const booked = variant === "booked";
   const removable = onRemove && !booked;
   return (
-    <View style={[styles.chip, variant === "draft" && styles.draft, booked && styles.booked, removable && styles.removable]}>
+    <View
+      style={[
+        styles.chip,
+        variant === "effective" && styles.effective,
+        variant === "draft" && styles.draft,
+        booked && styles.booked,
+        removable && styles.removable,
+      ]}
+    >
       <View accessible accessibilityLabel={`${label}, ${v.spoken}`} style={styles.content}>
-        <Icon name={v.icon} color={booked ? colors.onPrimary : colors.primary} size={16} />
+        <Icon name={v.icon} color={booked ? colors.onPrimary : variant === "effective" ? colors.success : colors.primary} size={16} />
         <Text style={[styles.text, booked && styles.bookedText]}>
           {label}
           {v.suffix ? <Text style={styles.suffix}>{v.suffix}</Text> : null}
@@ -62,11 +73,13 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
-    borderRadius: radius.sm,
+    borderRadius: radius.full,
     borderWidth: 1,
     borderColor: colors.primary,
     backgroundColor: colors.infoSurface,
   },
+  // success on successSurface: 5.79:1; the tick and the word, not the green, say it is in effect.
+  effective: { borderColor: colors.success, backgroundColor: colors.successSurface },
   content: { flexDirection: "row", alignItems: "center", gap: spacing.xs, flexShrink: 1 },
   // The × keeps its 48 point target (`minTouchSize`) inside the chip's own height.
   removable: { paddingRight: 0 },
@@ -76,7 +89,7 @@ const styles = StyleSheet.create({
     marginVertical: -spacing.xs,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: radius.sm,
+    borderRadius: radius.full,
   },
   draft: { borderStyle: "dashed", borderColor: colors.border, backgroundColor: colors.background },
   booked: { borderColor: colors.primary, backgroundColor: colors.primary },

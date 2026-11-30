@@ -4,8 +4,10 @@
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { Button } from "@/shared/ui/Button";
 import { Icon } from "@/shared/ui/Icon";
+import { PaperCard } from "@/shared/ui/PaperCard";
 import { QueryScreen } from "@/shared/ui/QueryScreen";
-import { colors, spacing, typography } from "@/shared/ui/theme";
+import { SectionHeader } from "@/shared/ui/SectionHeader";
+import { colors, radius, spacing, typography } from "@/shared/ui/theme";
 import { useTutorHome } from "../api";
 import { TaskCard } from "../components/TaskCard";
 import { deriveTutorHome, type TaskTarget, type Visibility } from "../derive";
@@ -43,9 +45,8 @@ export function TutorHomeScreen({ onOpen, onSecurity, onNotifications, now = () 
             {visibilityFirst ? listing : null}
             {tasks.length > 0 ? (
               <View style={styles.section}>
-                <Text accessibilityRole="header" style={styles.heading}>
-                  Việc cần làm
-                </Text>
+                {/* v2 ruled section heading (Figma 90:580, #278). */}
+                <SectionHeader title="Việc cần làm" />
                 {tasks.map((task) => (
                   <TaskCard key={`${task.kind}-${task.title}`} task={task} onOpen={onOpen} />
                 ))}
@@ -63,17 +64,17 @@ export function TutorHomeScreen({ onOpen, onSecurity, onNotifications, now = () 
 function Listing({ visibility }: { visibility: Visibility }) {
   return (
     <View style={styles.section}>
-      <Text accessibilityRole="header" style={styles.heading}>
-        Hồ sơ khi phụ huynh tìm
-      </Text>
-      {visibility.kind === "verified" ? (
-        <View style={styles.verified}>
-          <Icon name="check_circle" color={colors.success} size={16} />
-          <Text style={styles.verifiedText}>{`Đã xác minh: ${visibility.scope}`}</Text>
-        </View>
-      ) : null}
-      {/* "Chưa xuất hiện" reads as a missing step, so it is muted; the other two state facts. */}
-      <Text style={visibility.kind === "hidden" ? styles.muted : styles.text}>{visibility.message}</Text>
+      <SectionHeader title="Hồ sơ khi phụ huynh tìm" />
+      <PaperCard>
+        {visibility.kind === "verified" ? (
+          <View style={styles.verified}>
+            <Icon name="check_circle" color={colors.success} size={16} />
+            <Text style={styles.verifiedText}>{`Đã xác minh: ${visibility.scope}`}</Text>
+          </View>
+        ) : null}
+        {/* "Chưa xuất hiện" reads as a missing step, so it is muted; the other two state facts. */}
+        <Text style={visibility.kind === "hidden" ? styles.muted : styles.text}>{visibility.message}</Text>
+      </PaperCard>
     </View>
   );
 }
@@ -83,8 +84,18 @@ const styles = StyleSheet.create({
   footer: { gap: spacing.sm },
   greeting: { ...typography.heading, color: colors.text },
   section: { gap: spacing.sm },
-  heading: { ...typography.bodyStrong, color: colors.text },
-  verified: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  // v2 verified pill, as GS02 (Figma 166:3172): icon and words on successSurface (success 5.79:1 on it).
+  verified: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    flexShrink: 1,
+    gap: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs / 2,
+    borderRadius: radius.full,
+    backgroundColor: colors.successSurface,
+  },
   verifiedText: { ...typography.label, color: colors.success, flexShrink: 1 },
   text: { ...typography.body, color: colors.text },
   muted: { ...typography.body, color: colors.textMuted },

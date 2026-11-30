@@ -528,3 +528,26 @@ describe("v2 paper pieces of the account screens (#278)", () => {
     expect(StyleSheet.flatten(card?.props.style)).toMatchObject({ backgroundColor: colors.card, boxShadow: shadows.paper });
   });
 });
+
+describe("TimeChip (v2 GS04 90:580, #278)", () => {
+  /** The chip around a slot: the nearest ancestor with a border. */
+  const chipOf = (label: string) => {
+    let node = screen.getByLabelText(label).parent;
+    while (node && StyleSheet.flatten(node.props.style)?.borderWidth === undefined) node = node.parent;
+    return StyleSheet.flatten(node?.props.style);
+  };
+
+  it("draws a slot in effect as a green pill, a draft dashed and a booked one filled, each with its words", async () => {
+    await render(
+      <>
+        <TimeChip label="18:00–19:30" day="Thứ 2" variant="effective" />
+        <TimeChip label="19:30–21:00" day="Thứ 2" variant="draft" />
+        <TimeChip label="08:00–09:30" day="Thứ 7" variant="booked" />
+      </>,
+    );
+
+    expect(chipOf("18:00–19:30, đang hiệu lực")).toMatchObject({ backgroundColor: colors.successSurface, borderColor: colors.success, borderRadius: radius.full });
+    expect(chipOf("19:30–21:00, nháp, chưa xác nhận")).toMatchObject({ borderStyle: "dashed" });
+    expect(chipOf("08:00–09:30, đã có buổi, không sửa ở đây")).toMatchObject({ backgroundColor: colors.primary });
+  });
+});

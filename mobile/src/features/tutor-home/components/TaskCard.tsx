@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Icon, type IconName } from "@/shared/ui/Icon";
-import { colors, minTouchSize, radius, spacing, typography } from "@/shared/ui/theme";
+import { colors, minTouchSize, radius, shadows, spacing, typography } from "@/shared/ui/theme";
 import type { Task, TaskTarget } from "../derive";
 
 type Chip = { icon: IconName; label: string; color: string; surface: string };
@@ -22,7 +22,10 @@ function chipOf(task: Task): Chip {
   }
 }
 
-/** A card of "Việc cần làm" (GS01 v2): label, title, detail and a text action. */
+/**
+ * A card of "Việc cần làm" (GS01): label, title, detail and a text action. v2 "Xưởng hình giấy" (Figma
+ * 90:580, #278): a paper card; a finished step stays on the plain surface.
+ */
 export function TaskCard({ task, onOpen }: { task: Task; onOpen: (target: TaskTarget) => void }) {
   const chip = chipOf(task);
   const done = task.kind === "done";
@@ -56,14 +59,22 @@ function TextAction({ title, onPress }: { title: string; onPress: () => void }) 
 }
 
 const styles = StyleSheet.create({
-  card: { gap: spacing.xs, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.divider, backgroundColor: colors.background },
-  doneCard: { backgroundColor: colors.surface },
+  card: {
+    gap: spacing.xs,
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.divider,
+    backgroundColor: colors.card,
+    boxShadow: shadows.paper,
+  },
+  doneCard: { backgroundColor: colors.surface, boxShadow: "none" },
   chip: { flexDirection: "row", alignItems: "center", gap: spacing.xs, alignSelf: "flex-start", paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.full },
   chipText: { ...typography.caption, flexShrink: 1 },
   title: { ...typography.bodyStrong, color: colors.text },
   body: { ...typography.body, color: colors.textMuted },
   // A text button as in the frames; the pressable area stays at least 48 tall (minTouchSize).
   action: { alignSelf: "flex-start", minHeight: minTouchSize, justifyContent: "center", borderRadius: radius.sm, marginLeft: -spacing.xs, paddingHorizontal: spacing.xs },
-  actionPressed: { backgroundColor: colors.infoSurface },
+  actionPressed: { backgroundColor: colors.accentSurface },
   actionText: { ...typography.label, color: colors.primary },
 });

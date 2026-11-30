@@ -13,6 +13,7 @@ export default function ParentHomeRoute() {
       onCreateNeed={() => router.push("/parent/needs/new")}
       onContinueNeed={(needId) => router.push({ pathname: "/parent/needs/[needId]/edit", params: { needId } })}
       onNotifications={() => router.push("/parent/notifications")}
+      onClasses={() => router.push("/parent/classes")}
     />
   );
 }

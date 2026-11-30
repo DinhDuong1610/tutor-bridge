@@ -35,6 +35,7 @@ async function renderHome() {
     onCreateNeed: jest.fn(),
     onContinueNeed: jest.fn(),
     onNotifications: jest.fn(),
+    onClasses: jest.fn(),
   };
   const { queryClient } = await renderScreen(
     <SelectedStudentProvider>
@@ -255,6 +256,17 @@ describe("PH01 Trang chủ phụ huynh", () => {
 
     expect(onNotifications).toHaveBeenCalledTimes(1);
     expect(onSecurity).not.toHaveBeenCalled();
+  });
+
+  it("has a temporary way in to the class list until the tab bar exists (#73, #205)", async () => {
+    server = serve({ "GET /students": () => page([MINH]) });
+    const { onClasses, onNotifications } = await renderHome();
+    await screen.findByText("Minh An, lớp 8");
+
+    await act(async () => fireEvent.press(screen.getByRole("button", { name: "Lớp học" })));
+
+    expect(onClasses).toHaveBeenCalledTimes(1);
+    expect(onNotifications).not.toHaveBeenCalled();
   });
 
   it("keeps the way in to AUTH06 while the list is loading and after it fails (Codex, #192)", async () => {

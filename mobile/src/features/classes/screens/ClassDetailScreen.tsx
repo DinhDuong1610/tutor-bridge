@@ -6,15 +6,15 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useStudents } from "@/features/students/api";
 import { Button } from "@/shared/ui/Button";
 import { CycleStrip } from "@/shared/ui/CycleStrip";
-import type { IconName } from "@/shared/ui/Icon";
 import { PaperCard } from "@/shared/ui/PaperCard";
 import { QueryScreen } from "@/shared/ui/QueryScreen";
 import { SectionHeader } from "@/shared/ui/SectionHeader";
-import { StatusLabel, type StatusTone } from "@/shared/ui/StatusLabel";
+import { StatusLabel } from "@/shared/ui/StatusLabel";
 import { StickyActionBar } from "@/shared/ui/StickyActionBar";
 import { colors, spacing, typography } from "@/shared/ui/theme";
 import { combine, useClass, useSessions, useTutorName } from "../api";
 import { ClassChild } from "../components/ClassChild";
+import { CLASS_LABELS as LABELS } from "../labels";
 import { cycleHeading, cycleMarks, nextSession, sessionWhen } from "../cycle";
 import type { Session } from "../weeks";
 
@@ -35,11 +35,6 @@ type Props = {
   now?: Date;
 };
 
-// `03` "Nhãn trạng thái theo hợp đồng". ENDED does not happen in Lát 1 (no UC08), so it has no label.
-const LABELS: Partial<Record<Class["state"], { label: string; tone: StatusTone; icon: IconName }>> = {
-  WAITING: { label: "Chưa bắt đầu", tone: "info", icon: "schedule" },
-  ACTIVE: { label: "Đang học", tone: "success", icon: "check_circle" },
-};
 
 export function ClassDetailScreen(props: Props) {
   // Two components so a tutor never reads listStudents nor getTutorPublic, which are the parent's.

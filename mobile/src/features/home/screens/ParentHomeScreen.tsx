@@ -25,6 +25,8 @@ type Props = {
   onContinueNeed: (needId: string) => void;
   /** Temporary way in to COM01 until the tab bar exists (#205); goes with the tab bar. */
   onNotifications: () => void;
+  /** Temporary way in to the class list until the tab bar exists (#205); goes with the tab bar (Đính, #73, 01/12/2026). */
+  onClasses: () => void;
 };
 
 type StudentItem = { id: string; displayName: string; grade: number };
@@ -35,6 +37,7 @@ export function ParentHomeScreen({
   onSecurity,
   onNeeds,
   onNotifications,
+  onClasses,
   onCreateNeed,
   onContinueNeed,
 }: Props) {
@@ -50,6 +53,7 @@ export function ParentHomeScreen({
       footer={
         <View style={styles.footer}>
           <Button variant="secondary" title="Tìm gia sư" onPress={onNeeds} />
+          <Button variant="secondary" title="Lớp học" onPress={onClasses} />
           <Button variant="secondary" title="Thông báo" onPress={onNotifications} />
           <Button variant="secondary" title="Bảo mật" onPress={onSecurity} />
         </View>
@@ -79,7 +83,7 @@ function Home({
   onManageStudents,
   onCreateNeed,
   onContinueNeed,
-}: Omit<Props, "onSecurity" | "onNeeds" | "onNotifications"> & { items: StudentItem[]; staleNotice: ReactNode }) {
+}: Omit<Props, "onSecurity" | "onNeeds" | "onNotifications" | "onClasses"> & { items: StudentItem[]; staleNotice: ReactNode }) {
   const { selected, select } = useSelectedStudent(items);
 
   if (!selected) {

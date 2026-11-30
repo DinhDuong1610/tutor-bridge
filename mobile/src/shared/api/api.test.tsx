@@ -5,6 +5,7 @@ import { createClient } from "./client";
 import { useCommand } from "./command";
 import { ApiError, UnknownOutcomeError, call, callWithEtag } from "./errors";
 import { createQueryClient, shouldRetryRead } from "./queryClient";
+import { json, mockApi, problem } from "../test/mockApi";
 
 const PROBLEM = {
   type: "urn:tutorbridge:problem:VALIDATION_FAILED",
@@ -238,5 +239,110 @@ describe("useCommand", () => {
 
     await act(async () => answer({ id: "s1" }));
     await waitFor(() => expect(result.current.state).toBe("confirmed"));
+  });
+});
+
+describe("useCommand with a command status lookup (TX16, #75)", () => {
+  const KEY = /^[0-9a-f]{32}$/;
+  let server: ReturnType<typeof mockApi>;
+  afterEach(() => server.restore());
+
+  function setup(send: jest.Mock, commandType: string | ((input: { name: string }) => string) = "CREATE_STUDENT") {
+    const queryClient = createQueryClient();
+    const defaults = queryClient.getDefaultOptions();
+    queryClient.setDefaultOptions({ ...defaults, mutations: { ...defaults.mutations, gcTime: Infinity } });
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+    return renderHook(() => useCommand<{ name: string }, { id: string }>(send, { commandType }), { wrapper });
+  }
+
+  const status = (state: string, extra: Record<string, unknown> = {}) =>
+    json(200, {
+      operationId: "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d",
+      commandType: "CREATE_STUDENT",
+      state,
+      resultType: null,
+      resultId: null,
+      errorCode: null,
+      expiresAt: "2026-12-07T00:00:00Z",
+      ...extra,
+    });
+
+  it("a lost answer of a command that succeeded resends the same key and shows the first result", async () => {
+    server = mockApi({ "GET /operations": () => status("SUCCEEDED", { resultType: "STUDENT", resultId: "0b7c4f3e-2a51-4a8e-9a43-6d1f0c2b9e10" }) });
+    const send = jest.fn().mockRejectedValueOnce(new UnknownOutcomeError()).mockResolvedValueOnce({ id: "s1" });
+    const { result } = await setup(send);
+
+    await act(() => result.current.submit({ name: "Minh" }));
+    await waitFor(() => expect(result.current.state).toBe("confirmed"));
+
+    expect(result.current.result).toEqual({ id: "s1" });
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(send.mock.calls[0][1]).toMatch(KEY);
+    expect(send.mock.calls[1][1]).toBe(send.mock.calls[0][1]);
+    const lookup = new URL(server.requests[0].url);
+    expect(lookup.pathname).toBe("/api/v1/operations");
+    expect(lookup.searchParams.get("commandType")).toBe("CREATE_STUDENT");
+    expect(lookup.searchParams.get("idempotencyKey")).toBe(send.mock.calls[0][1]);
+  });
+
+  it("a receipt stored as FAILED is a known failure with its code, and the next action uses a new key", async () => {
+    server = mockApi({ "GET /operations": () => status("FAILED", { errorCode: "OFFER_EXPIRED" }) });
+    const send = jest.fn().mockRejectedValueOnce(new UnknownOutcomeError()).mockResolvedValueOnce({ id: "s1" });
+    const { result } = await setup(send);
+
+    await act(() => result.current.submit({ name: "Minh" }));
+    await waitFor(() => expect(result.current.state).toBe("failed"));
+    expect(result.current.error?.code).toBe("OFFER_EXPIRED");
+    expect(result.current.error?.problem.title).toBe("Không thực hiện được. Vui lòng thử lại.");
+    expect(send).toHaveBeenCalledTimes(1);
+
+    await act(() => result.current.submit({ name: "Minh" }));
+    expect(send.mock.calls[1][1]).not.toBe(send.mock.calls[0][1]);
+  });
+
+  it.each([
+    ["still processing", () => status("PROCESSING")],
+    ["not found (never committed, or not yet)", () => problem(404, "OPERATION_NOT_FOUND", "Không tìm thấy thao tác.")],
+    ["a lookup that fails itself", () => problem(503, "SERVICE_BUSY", "Dịch vụ tạm gián đoạn.")],
+  ])("%s keeps the outcome unknown, and the retry looks again before resending the same key", async (_name, answer) => {
+    let lookups = 0;
+    server = mockApi({ "GET /operations": () => (++lookups === 1 ? answer() : status("SUCCEEDED")) });
+    const send = jest
+      .fn()
+      .mockRejectedValueOnce(new UnknownOutcomeError())
+      .mockRejectedValueOnce(new UnknownOutcomeError())
+      .mockResolvedValueOnce({ id: "s1" });
+    const { result } = await setup(send);
+
+    await act(() => result.current.submit({ name: "Minh" }));
+    await waitFor(() => expect(result.current.state).toBe("unknown"));
+    expect(send).toHaveBeenCalledTimes(1);
+
+    await act(() => result.current.retry());
+    await waitFor(() => expect(result.current.state).toBe("confirmed"));
+    expect(lookups).toBe(2);
+    expect(new Set(send.mock.calls.map((args) => args[1])).size).toBe(1);
+  });
+
+  it("takes the command type from the input when one hook sends two commands", async () => {
+    server = mockApi({ "GET /operations": () => problem(404, "OPERATION_NOT_FOUND", "Không tìm thấy thao tác.") });
+    const send = jest.fn().mockRejectedValueOnce(new UnknownOutcomeError());
+    const { result } = await setup(send, (input) => (input.name === "" ? "CREATE_NEED_DRAFT" : "UPDATE_NEED_DRAFT"));
+
+    await act(() => result.current.submit({ name: "Minh" }));
+    await waitFor(() => expect(result.current.state).toBe("unknown"));
+    expect(new URL(server.requests[0].url).searchParams.get("commandType")).toBe("UPDATE_NEED_DRAFT");
+  });
+
+  it("a known answer is never looked up", async () => {
+    server = mockApi({});
+    const send = jest.fn().mockRejectedValueOnce(new ApiError(PROBLEM));
+    const { result } = await setup(send);
+
+    await act(() => result.current.submit({ name: "" }));
+    await waitFor(() => expect(result.current.state).toBe("failed"));
+    expect(server.requests).toHaveLength(0);
   });
 });

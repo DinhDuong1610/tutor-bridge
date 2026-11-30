@@ -3,11 +3,13 @@ import type { components } from "@tutorbridge/api-client";
 import { useEffect } from "react";
 import type { Candidate } from "@/features/matching/api";
 import { OFFERS_KEY } from "@/features/needs/api";
+import { TUTOR_HOME_KEY } from "@/features/tutor-home/api";
 import { api } from "@/shared/api/client";
 import { useCommand } from "@/shared/api/command";
 import { call, callWithEtag } from "@/shared/api/errors";
 
 export type Offer = components["schemas"]["Offer"];
+export type Class = components["schemas"]["Class"];
 
 /** What PH08 sends: the candidate exactly as the run found it, against the need revision on screen. */
 export type SendInput = {
@@ -43,6 +45,7 @@ export function useSendOffer() {
         },
       }),
     ),
+    { commandType: "SEND_OFFER" },
   );
   const sent = command.state === "confirmed";
   useEffect(() => {
@@ -58,10 +61,10 @@ export const TERMS_CHANGED = new Set(["OFFER_TERMS_CHANGED", "SCHEDULE_CONFLICT"
 const PAGE_LIMIT = 50; // maxItems of OfferPage
 
 /**
- * The parent's offers of one need. listOffers does not filter by need (#70 Q1), so every page is read and the
- * app keeps this need's; a parent has few offers. Keyed under OFFERS_KEY, so a send or a cancel refreshes it.
+ * Every offer of the signed-in party, all pages read: the parent's sent ones or the tutor's received ones
+ * (listOffers, TX06). Keyed under OFFERS_KEY, so a send, a cancel or an answer refreshes it.
  */
-export function useNeedOffers(needId: string) {
+function useAllOffers() {
   const query = useInfiniteQuery({
     queryKey: [...OFFERS_KEY, "all"],
     initialPageParam: null as string | null,
@@ -75,9 +78,21 @@ export function useNeedOffers(needId: string) {
     // bypass the retry and backoff of reads (Codex, #277). "Thử lại" (refetch) reads every page again.
     if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage();
   }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
-  const offers = query.data?.pages.flatMap((page) => page.items).filter((offer) => offer.needId === needId);
+  const offers = query.data?.pages.flatMap((page) => page.items);
   return { ...query, offers: hasNextPage ? undefined : offers };
 }
+
+/**
+ * The parent's offers of one need. listOffers does not filter by need (#70 Q1), so every page is read and the
+ * app keeps this need's; a parent has few offers.
+ */
+export function useNeedOffers(needId: string) {
+  const query = useAllOffers();
+  return { ...query, offers: query.offers?.filter((offer) => offer.needId === needId) };
+}
+
+/** The offers the signed-in tutor received (GS05); the server returns only the recipient's (INV-06). */
+export const useReceivedOffers = useAllOffers;
 
 /** getOffer with the ETag of its revision, the If-Match of a cancel. The server checks the parties (INV-06). */
 export function useOffer(offerId: string) {
@@ -118,10 +133,63 @@ export function useCancelOffer() {
         body: { reasonCode: "PARENT_CANCELLED" },
       }),
     ),
+    { commandType: "CANCEL_OFFER" },
   );
   const done = command.state === "confirmed";
   useEffect(() => {
     if (done) void queryClient.invalidateQueries({ queryKey: OFFERS_KEY });
   }, [done, queryClient]);
   return command;
+}
+
+/** What GS05 answers against: the offer and the ETag of the revision on screen (INV-23). */
+export type Answer = { offerId: string; etag: string };
+
+/**
+ * acceptOffer (UC06, TX05): the tutor takes the terms as sent, unchanged. The server creates the class and
+ * books every session in one transaction, or nothing (BR05). A retry after an unknown outcome resends the
+ * same key and precondition, and gets the first class (INV-20).
+ */
+export function useAcceptOffer() {
+  const queryClient = useQueryClient();
+  const command = useCommand(({ offerId, etag }: Answer, key: string): Promise<Class> =>
+    call(
+      api.POST("/offers/{offerId}/accept", {
+        params: { path: { offerId }, header: { "Idempotency-Key": key, "If-Match": etag } },
+        body: { acceptUnchangedTerms: true },
+      }),
+    ),
+    { commandType: "ACCEPT_OFFER" },
+  );
+  useRefreshAfter(command.state, queryClient);
+  return command;
+}
+
+/** The reasons a tutor gives (ReasonInput). The note for the parent waits for #231 (Đính, #72). */
+export type RejectReason = "NOT_AVAILABLE" | "DECLINED" | "OTHER";
+
+/** rejectOffer (TX06) with the chosen reason code only, against the ETag on screen (INV-23, INV-20). */
+export function useRejectOffer() {
+  const queryClient = useQueryClient();
+  const command = useCommand(({ offerId, etag, reasonCode }: Answer & { reasonCode: RejectReason }, key: string): Promise<Offer> =>
+    call(
+      api.POST("/offers/{offerId}/reject", {
+        params: { path: { offerId }, header: { "Idempotency-Key": key, "If-Match": etag } },
+        body: { reasonCode },
+      }),
+    ),
+    { commandType: "REJECT_OFFER" },
+  );
+  useRefreshAfter(command.state, queryClient);
+  return command;
+}
+
+/** After a confirmed answer the offers and GS01's tasks are read again. */
+function useRefreshAfter(state: string, queryClient: ReturnType<typeof useQueryClient>) {
+  const done = state === "confirmed";
+  useEffect(() => {
+    if (!done) return;
+    void queryClient.invalidateQueries({ queryKey: OFFERS_KEY });
+    void queryClient.invalidateQueries({ queryKey: TUTOR_HOME_KEY });
+  }, [done, queryClient]);
 }

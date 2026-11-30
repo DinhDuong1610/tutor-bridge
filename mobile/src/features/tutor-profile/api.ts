@@ -88,6 +88,7 @@ export function useSaveTutorProfile() {
         body: { ...values, subject: SUBJECT },
       }),
     ),
+    { commandType: "SAVE_TUTOR_PROFILE" },
   );
   const saved = command.state === "confirmed" ? command.result : undefined;
   useEffect(() => {

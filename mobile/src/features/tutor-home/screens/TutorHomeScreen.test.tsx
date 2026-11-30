@@ -43,7 +43,7 @@ function serve({ profile, verification: record, calendar }: { profile?: unknown;
 }
 
 async function renderHome() {
-  const handlers = { onOpen: jest.fn(), onSecurity: jest.fn(), onNotifications: jest.fn() };
+  const handlers = { onOpen: jest.fn(), onSecurity: jest.fn(), onNotifications: jest.fn(), onOffers: jest.fn() };
   await renderScreen(<TutorHomeScreen {...handlers} now={() => NOW} />, { session: fakeSession("TUTOR") });
   return handlers;
 }
@@ -92,9 +92,10 @@ describe("GS01 Trang chủ gia sư", () => {
     expect(urls.map((url) => url.pathname).sort()).toEqual(["/api/v1/me/tutor-calendar", "/api/v1/me/tutor-profile", "/api/v1/me/tutor-profile/verification"]);
     expect(urls.every((url) => url.search === "")).toBe(true);
     expect(server.unexpected).toEqual([]);
-    for (const block of ["Buổi sắp tới", "Đề nghị"]) {
-      expect(screen.queryByText(block, { exact: false })).toBeNull();
-    }
+    expect(screen.queryByText("Buổi sắp tới", { exact: false })).toBeNull();
+    // The offers block stays hidden: the only "Đề nghị" is the temporary way in to GS05 (Đính, #72).
+    expect(screen.queryAllByText("Đề nghị", { exact: false })).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Đề nghị nhận lớp" })).toBeOnTheScreen();
     // The notifications block stays hidden: the only "Thông báo" is the temporary way in to COM01 (#74).
     expect(screen.queryAllByText("Thông báo", { exact: false })).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Thông báo" })).toBeOnTheScreen();
@@ -195,7 +196,7 @@ describe("GS01 Trang chủ gia sư", () => {
       "GET /me/tutor-profile/verification": none,
       "GET /me/tutor-calendar": none,
     });
-    const { onSecurity, onNotifications } = await renderHome();
+    const { onSecurity, onNotifications, onOffers } = await renderHome();
 
     expect(await screen.findByText("Không tải được dữ liệu. Kiểm tra kết nối rồi thử lại.", {}, { timeout: 10_000 })).toBeOnTheScreen();
     await press("Bảo mật");
@@ -203,6 +204,9 @@ describe("GS01 Trang chủ gia sư", () => {
     // The temporary way in to COM01 (#74) stays too, until the tab bar exists (#205).
     await press("Thông báo");
     expect(onNotifications).toHaveBeenCalledTimes(1);
+    // The temporary way in to GS05 (Đính, #72), until the tab bar exists (#205).
+    await press("Đề nghị nhận lớp");
+    expect(onOffers).toHaveBeenCalledTimes(1);
     await press("Thử lại");
 
     expect(await screen.findByText("Bước 2")).toBeOnTheScreen();

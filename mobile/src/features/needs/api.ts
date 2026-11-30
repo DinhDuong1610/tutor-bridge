@@ -81,6 +81,7 @@ export function useSaveNeedDraft() {
             body: save.draft,
           }),
         ),
+    { commandType: (save) => (save.kind === "create" ? "CREATE_NEED_DRAFT" : "UPDATE_NEED_DRAFT") },
   );
   const saved = command.state === "confirmed" ? command.result : undefined;
   useEffect(() => {
@@ -107,6 +108,7 @@ export function useConfirmNeed() {
         body: { confirmed: true },
       }),
     ),
+    { commandType: "CONFIRM_NEED" },
   );
   const confirmed = command.state === "confirmed" ? command.result : undefined;
   useEffect(() => {

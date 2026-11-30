@@ -52,5 +52,5 @@ export function useReplaceStudentCalendar() {
     // The saved version and its new ETag, so the next save starts from it.
     queryClient.setQueryData(studentCalendarKey(studentId), saved);
     return saved;
-  });
+  }, { commandType: "REPLACE_STUDENT_CALENDAR" });
 }

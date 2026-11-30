@@ -12,7 +12,7 @@
 
 ## Ảnh
 
-![AUTH05 v2](img/AUTH05-v2.png)
+![AUTH05 v1b](img/AUTH05-v1b.png)
 
 Ảnh v1 (còn ô nhập lại, đã bỏ): `img/AUTH05-v1.png`.
 

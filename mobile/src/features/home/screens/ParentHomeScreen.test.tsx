@@ -459,10 +459,11 @@ describe("PH01 Trang chủ phụ huynh", () => {
         await queryClient.invalidateQueries({ queryKey: ["notifications"] });
       });
 
+      // Both refreshes settle before the check: each block drops on its own read.
+      await waitFor(() => expect(reads).toEqual({ offers: 2, notifications: 2 }));
       await waitFor(() => expect(screen.queryByText("Đề nghị gửi Nguyễn Thị Lan")).toBeNull());
-      expect(screen.queryByText("Lớp học đã được chốt")).toBeNull();
+      await waitFor(() => expect(screen.queryByText("Lớp học đã được chốt")).toBeNull());
       expect(screen.queryByText("Thông báo mới")).toBeNull();
-      expect(reads).toEqual({ offers: 2, notifications: 2 });
     });
 
     it("a failed read of offers or notifications leaves those cards out; the rest of the home stays", async () => {

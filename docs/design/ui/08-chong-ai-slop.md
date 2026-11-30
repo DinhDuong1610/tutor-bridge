@@ -20,6 +20,7 @@ Tra cứu ngày 07/11/2026. Ngày 08/11/2026 đã cài vào máy của Đính �
 - Gradient, nhất là tím sang xanh; nền kem với điểm nhấn cam đất; nền gần đen với một màu nhấn chói.
 - Chữ xám trên nền màu. Màu trạng thái dùng để trang trí.
 - Bóng xám giống nhau cho mọi thẻ.
+- **Ngoại lệ cho mobile v2 "Xưởng hình giấy"** (Đính duyệt v2 ngày 29/11/2026, chốt ngoại lệ ngày 01/12/2026, #278): được dùng nền kem, điểm nhấn cam đất và bóng giấy thống nhất. Các mục khác của tài liệu này giữ nguyên và vẫn áp dụng cho v2.
 
 **Thông báo và nhãn**
 - Viền màu dày một bên (trái hoặc phải, quá 1 px) ở thông báo, thẻ, dòng danh sách. Nền hiện tại đang có ở `Notice` ([10](10-ra-soat-nen-08-11.md)).

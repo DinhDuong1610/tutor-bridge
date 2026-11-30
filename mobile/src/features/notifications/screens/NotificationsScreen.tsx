@@ -19,18 +19,18 @@ type Props = {
   role: InboxRole;
   /** CL01 of the class a notification is about; the server checks the reader's access again there. */
   onOpenClass?: (classId: string) => void;
-  /** PH09 of the parent's offer a notification is about; the server checks access again there too. */
+  /** PH09 (parent) or GS05 (tutor) of the offer a notification is about; the server checks access again there too. */
   onOpenOffer?: (offerId: string) => void;
 };
 
 /** What a notification opens. */
 export type Target = { kind: "class" | "offer"; id: string };
 
-/** The screen a notification leads to, or null when there is none yet (the tutor's offers: GS05). */
-export function targetOf(role: InboxRole, notification: Notification): Target | null {
+/** The screen a notification leads to, or null when there is none. */
+export function targetOf(_role: InboxRole, notification: Notification): Target | null {
   if (notification.targetType === "CLASS") return { kind: "class", id: notification.targetId };
-  // targetId of an OFFER notification is the offer's id, which PH09 reads.
-  if (notification.targetType === "OFFER" && role === "PARENT") return { kind: "offer", id: notification.targetId };
+  // targetId of an OFFER notification is the offer's id: PH09 reads it for the parent, GS05 for the tutor (#74).
+  if (notification.targetType === "OFFER") return { kind: "offer", id: notification.targetId };
   return null;
 }
 

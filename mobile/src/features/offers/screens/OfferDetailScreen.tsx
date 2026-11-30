@@ -11,6 +11,7 @@ import { CommandStatus } from "@/shared/ui/CommandStatus";
 import { ConfirmSheet } from "@/shared/ui/ConfirmSheet";
 import { CycleStrip } from "@/shared/ui/CycleStrip";
 import { Notice } from "@/shared/ui/Notice";
+import { paperCardStyle } from "@/shared/ui/PaperCard";
 import { PriceBlock } from "@/shared/ui/PriceBlock";
 import { QueryBody, QueryScreen, type QueryState } from "@/shared/ui/QueryScreen";
 import { StatusLabel } from "@/shared/ui/StatusLabel";
@@ -211,7 +212,8 @@ const styles = StyleSheet.create({
   content: { gap: spacing.lg, padding: spacing.md },
   name: { ...typography.title, color: colors.text },
   strong: { ...typography.bodyStrong, color: colors.text },
-  section: { gap: spacing.xs },
+  // v2 (Figma 88:762, #278): the terms sent on a paper card.
+  section: { gap: spacing.xs, padding: spacing.md, ...paperCardStyle },
   heading: { ...typography.heading, color: colors.text },
   body: { ...typography.body, color: colors.text },
   caption: { ...typography.caption, color: colors.textMuted },

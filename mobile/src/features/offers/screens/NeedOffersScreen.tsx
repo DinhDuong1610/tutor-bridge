@@ -5,10 +5,11 @@ import { useNeed, type NeedRevision } from "@/features/needs/api";
 import { useStudents } from "@/features/students/api";
 import { Button } from "@/shared/ui/Button";
 import { Notice } from "@/shared/ui/Notice";
+import { paperCardStyle } from "@/shared/ui/PaperCard";
 import { QueryScreen, type QueryState } from "@/shared/ui/QueryScreen";
 import { StatusLabel } from "@/shared/ui/StatusLabel";
 import { StickyActionBar } from "@/shared/ui/StickyActionBar";
-import { colors, minTouchSize, radius, spacing, typography } from "@/shared/ui/theme";
+import { colors, minTouchSize, spacing, typography } from "@/shared/ui/theme";
 import { useNeedOffers, useTutorNamesOf, type Offer } from "../api";
 import { offerLabel, offerLine, sortOffers, termsLine } from "../status";
 
@@ -160,12 +161,10 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.divider,
-    borderRadius: radius.md,
-    backgroundColor: colors.background,
+    // v2 offer card on paper (Figma 88:762, #278).
+    ...paperCardStyle,
   },
-  cardMuted: { backgroundColor: colors.surface },
+  cardMuted: { backgroundColor: colors.surface, boxShadow: "none" },
   name: { ...typography.bodyStrong, color: colors.text },
   muted: { color: colors.textMuted },
   body: { ...typography.body, color: colors.text },

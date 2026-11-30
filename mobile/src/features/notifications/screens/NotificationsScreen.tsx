@@ -175,19 +175,25 @@ function NotificationItem({ notification, title, opens, disabled, onOpen }: Item
 
 const styles = StyleSheet.create({
   list: { gap: spacing.sm, paddingBottom: spacing.md },
+  // v2: each notification is a paper row (Figma 89:345, #278).
   item: {
     flexDirection: "row",
     alignItems: "flex-start",
     gap: spacing.sm,
     minHeight: minTouchSize,
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.md,
     paddingHorizontal: spacing.md,
-    borderRadius: radius.sm,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.divider,
+    backgroundColor: colors.card,
   },
-  itemUnread: { backgroundColor: colors.infoSurface },
-  pressed: { opacity: 0.6 },
-  // Centred on the first line of the title (body line height 24).
-  dot: { width: spacing.sm, height: spacing.sm, marginTop: spacing.sm, borderRadius: radius.full, backgroundColor: colors.primary },
+  // text on accentSurface: 12.26:1, textMuted 5.52:1.
+  itemUnread: { backgroundColor: colors.accentSurface },
+  // Not see-through when pressed (Đính, #192).
+  pressed: { backgroundColor: colors.surface },
+  // Centred on the first line of the title.
+  dot: { width: spacing.sm, height: spacing.sm, marginTop: (typography.body.lineHeight - spacing.sm) / 2, borderRadius: radius.full, backgroundColor: colors.primary },
   text: { flex: 1, gap: spacing.xs },
   title: { ...typography.body, color: colors.text },
   titleUnread: { fontFamily: fonts.semiBold },

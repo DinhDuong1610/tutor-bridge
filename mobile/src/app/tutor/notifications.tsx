@@ -8,6 +8,7 @@ export default function NotificationsRoute() {
     <NotificationsScreen
       role="TUTOR"
       onOpenClass={(classId) => router.push({ pathname: "/tutor/classes/[classId]", params: { classId } })}
+      onOpenOffer={(offerId) => router.push({ pathname: "/tutor/offers/[offerId]", params: { offerId } })}
     />
   );
 }

@@ -40,6 +40,7 @@ export function useMarkNotificationRead() {
         params: { path: { notificationId }, header: { "Idempotency-Key": key } },
       }),
     ),
+    { commandType: "MARK_NOTIFICATION_READ" },
   );
   const marked = command.state === "confirmed" ? command.result : undefined;
   useEffect(() => {

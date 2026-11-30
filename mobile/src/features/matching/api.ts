@@ -24,6 +24,7 @@ export function useCreateMatchingRun() {
         body: { mode: "B", needVersionId, fallbackExplicitlyChosen: true },
       }),
     ),
+    { commandType: "CREATE_MATCHING_RUN" },
   );
 }
 

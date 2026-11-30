@@ -22,6 +22,7 @@ export function useSubmitTutorProfile() {
         body: { profileVersionId, evidenceUploadIds },
       }),
     ),
+    { commandType: "SUBMIT_TUTOR_PROFILE" },
   );
   const submitted = command.state === "confirmed" ? command.result : undefined;
   useEffect(() => {

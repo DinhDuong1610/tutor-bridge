@@ -9,7 +9,7 @@ import { useTutorName } from "../api";
 import { dateBlock, vietnamDay } from "../weeks";
 import { formatTime } from "@tutorbridge/shared";
 
-type ClassPage = components["schemas"]["ClassPage"];
+type ClassPage = { items: components["schemas"]["ClassListItem"][] };
 type ClassListItem = components["schemas"]["ClassListItem"];
 type Upcoming = ClassListItem & { nextSession: NonNullable<ClassListItem["nextSession"]> };
 

@@ -8,7 +8,7 @@ import { PaperCard } from "@/shared/ui/PaperCard";
 import { QueryScreen } from "@/shared/ui/QueryScreen";
 import { SectionHeader } from "@/shared/ui/SectionHeader";
 import { colors, radius, spacing, typography } from "@/shared/ui/theme";
-import { useFirstClasses } from "@/features/classes/api";
+import { useAllClasses } from "@/features/classes/api";
 import { UpcomingSessions } from "@/features/classes/components/UpcomingSessions";
 import { useTutorHome } from "../api";
 import { TaskCard } from "../components/TaskCard";
@@ -31,7 +31,7 @@ type Props = {
 export function TutorHomeScreen({ onOpen, onSecurity, onNotifications, onOffers, onClassSessions, now = () => new Date() }: Props) {
   const home = useTutorHome();
   // Its own read: a failure shows in the block only, the rest of the home stays.
-  const classes = useFirstClasses(null);
+  const classes = useAllClasses(null);
   return (
     <QueryScreen
       title="Tổng quan"

@@ -220,6 +220,48 @@ describe("PH01 Trang chủ phụ huynh", () => {
       expect(screen.queryByText("90 phút, Minh An học với Nguyễn Thị Lan")).toBeNull();
     });
 
+    it("reads every page of listClasses: a class on page two can hold the nearest session, and it is counted (Codex, #296)", async () => {
+      server = serve({
+        "GET /students": () => page([MINH]),
+        "GET /me/classes": (request) =>
+          new URL(request.url).searchParams.get("cursor") === "c1"
+            ? page([item(2, HA, "2026-11-25")])
+            : json(200, { items: [item(1, LAN, null)], nextCursor: "c1" }),
+        "GET /tutors/{tutorId}/public-profile": tutors,
+      });
+      await renderHome();
+
+      expect(await screen.findByText("90 phút, Minh An học với Trần Văn Hà")).toBeOnTheScreen();
+      const reads = server.requests.map((r) => new URL(r.url)).filter((url) => url.pathname.endsWith("/me/classes"));
+      expect(reads.map((url) => [url.searchParams.get("studentId"), url.searchParams.get("cursor")])).toEqual([
+        [MINH.id, null],
+        [MINH.id, "c1"],
+      ]);
+      await act(async () => fireEvent.press(switcher("Minh An, lớp 8")));
+      expect(screen.getByRole("radio", { name: "Minh An. Lớp 8. Có 2 lớp đang học." })).toBeChecked();
+    });
+
+    it("INV-06 a refresh answering 403 drops the sessions and the count loaded before (Codex, #296)", async () => {
+      let reads = 0;
+      server = serve({
+        "GET /students": () => page([MINH]),
+        "GET /me/classes": () => {
+          reads += 1;
+          return reads === 1 ? page([item(1, LAN, "2026-11-25")]) : problem(403, "ACCESS_UNAVAILABLE", "Bạn không có quyền.");
+        },
+        "GET /tutors/{tutorId}/public-profile": tutors,
+      });
+      const { queryClient } = await renderHome();
+      expect(await screen.findByText("90 phút, Minh An học với Nguyễn Thị Lan")).toBeOnTheScreen();
+
+      await act(async () => queryClient.invalidateQueries({ queryKey: ["classes", "list"] }));
+
+      expect(await screen.findByText("Bạn không còn quyền xem nội dung này.")).toBeOnTheScreen();
+      expect(screen.queryByText("90 phút, Minh An học với Nguyễn Thị Lan")).toBeNull();
+      await act(async () => fireEvent.press(switcher("Minh An, lớp 8")));
+      expect(screen.getByRole("radio", { name: "Minh An. Lớp 8." })).toBeChecked();
+    });
+
     it("Q3 the switcher counts each child's classes in progress, not offers", async () => {
       server = serve({
         "GET /students": () => page([MINH, NGOC]),

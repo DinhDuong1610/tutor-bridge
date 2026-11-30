@@ -3,7 +3,7 @@
 // học trong bảng chọn con (Đính, 01/12/2026). Khối đề nghị và thông báo làm ở PR sau của #14.
 import type { ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { useActiveClassCounts, useFirstClasses } from "@/features/classes/api";
+import { useActiveClassCounts, useAllClasses } from "@/features/classes/api";
 import { UpcomingSessions } from "@/features/classes/components/UpcomingSessions";
 import { useStudents } from "@/features/students/api";
 import { HomeNeeds } from "@/features/needs/components/HomeNeeds";
@@ -135,7 +135,7 @@ function ChildHome({
   staleNotice: ReactNode;
 }) {
   const counts = useActiveClassCounts(items.map((student) => student.id));
-  const classes = useFirstClasses(selected.id);
+  const classes = useAllClasses(selected.id);
   const choices = studentChoices(items, counts);
 
   return (

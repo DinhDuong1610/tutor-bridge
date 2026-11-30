@@ -16,6 +16,8 @@ import { useServerErrors } from "@/shared/form/serverErrors";
 import { Button } from "@/shared/ui/Button";
 import { CommandStatus } from "@/shared/ui/CommandStatus";
 import { Notice } from "@/shared/ui/Notice";
+import { PaperCard } from "@/shared/ui/PaperCard";
+import { SectionHeader } from "@/shared/ui/SectionHeader";
 import { QueryBody, QueryScreen, type QueryState } from "@/shared/ui/QueryScreen";
 import { StickyActionBar } from "@/shared/ui/StickyActionBar";
 import { colors, spacing, typography } from "@/shared/ui/theme";
@@ -295,55 +297,59 @@ function NeedForm({
         {save.state === "confirmed" && !unsaved && !calendarFailed && missingSaved.length === 0 ? (
           <Notice tone="success" message="Đã lưu nháp." />
         ) : null}
-        <View style={styles.child}>
-          <Text style={styles.label}>Cho con</Text>
-          {child.displayName ? <Text style={styles.childName}>{`${child.displayName}, lớp ${child.grade}`}</Text> : null}
-          <Text style={styles.caption}>Toán 8, đại số, học trực tuyến. Thí điểm hiện chỉ có phạm vi này.</Text>
-        </View>
-        <FormTextField
-          control={form.control}
-          name="goal"
-          label="Mục tiêu học kèm"
-          hint={`${formatThousands(lengthOf(goal))}/2.000 ký tự, tối thiểu 20.`}
-          multiline
-        />
-        <ChoiceGroup
-          control={form.control}
-          name="durationMinutes"
-          label="Thời lượng mỗi buổi"
-          options={DURATIONS.map((value) => ({ value, label: `${value} phút` }))}
-        />
-        <ChoiceGroup
-          control={form.control}
-          name="frequencyPer7Days"
-          label="Số buổi mỗi tuần"
-          hint="Đủ số buổi trong mỗi tuần của chu kỳ 28 ngày, tối đa 12 buổi."
-          options={FREQUENCIES.map((value) => ({ value, label: `${value} buổi` }))}
-        />
-        <FormTextField
-          control={form.control}
-          name="budgetVndSession"
-          label={budgetLabel(values.durationMinutes ?? "")}
-          hint={
-            values.durationMinutes
-              ? `Chỉ gợi ý gia sư có giá một buổi ${values.durationMinutes} phút không vượt mức này. Đổi thời lượng thì ngân sách tính theo thời lượng mới.`
-              : "Đổi thời lượng thì ngân sách tính theo thời lượng mới."
-          }
-          keyboardType="number-pad"
-        />
-        <FormTextField
-          control={form.control}
-          name="cycleStartDate"
-          label="Ngày bắt đầu chu kỳ"
-          // #70 Q5 (Đính, #264): typed as dd/mm/yyyy, the weekday shown once the date is valid; no picker.
-          placeholder="dd/mm/yyyy"
-          hint={start ? `${weekdayLabel(start)}. ${startDateHint(today)}` : startDateHint(today)}
-          keyboardType="numbers-and-punctuation"
-        />
-        <View style={styles.section}>
-          <Text accessibilityRole="header" style={styles.heading}>
-            Giờ con rảnh mỗi tuần
-          </Text>
+        <PaperCard>
+          <View style={styles.child}>
+            <Text style={styles.label}>Cho con</Text>
+            {child.displayName ? <Text style={styles.childName}>{`${child.displayName}, lớp ${child.grade}`}</Text> : null}
+            <Text style={styles.caption}>Toán 8, đại số, học trực tuyến. Thí điểm hiện chỉ có phạm vi này.</Text>
+          </View>
+          <FormTextField
+            control={form.control}
+            name="goal"
+            label="Mục tiêu học kèm"
+            hint={`${formatThousands(lengthOf(goal))}/2.000 ký tự, tối thiểu 20.`}
+            multiline
+          />
+        </PaperCard>
+        <PaperCard>
+          <ChoiceGroup
+            control={form.control}
+            name="durationMinutes"
+            label="Thời lượng mỗi buổi"
+            options={DURATIONS.map((value) => ({ value, label: `${value} phút` }))}
+          />
+          <ChoiceGroup
+            control={form.control}
+            name="frequencyPer7Days"
+            label="Số buổi mỗi tuần"
+            hint="Đủ số buổi trong mỗi tuần của chu kỳ 28 ngày, tối đa 12 buổi."
+            options={FREQUENCIES.map((value) => ({ value, label: `${value} buổi` }))}
+          />
+        </PaperCard>
+        <PaperCard>
+          <FormTextField
+            control={form.control}
+            name="budgetVndSession"
+            label={budgetLabel(values.durationMinutes ?? "")}
+            hint={
+              values.durationMinutes
+                ? `Chỉ gợi ý gia sư có giá một buổi ${values.durationMinutes} phút không vượt mức này. Đổi thời lượng thì ngân sách tính theo thời lượng mới.`
+                : "Đổi thời lượng thì ngân sách tính theo thời lượng mới."
+            }
+            keyboardType="number-pad"
+          />
+          <FormTextField
+            control={form.control}
+            name="cycleStartDate"
+            label="Ngày bắt đầu chu kỳ"
+            // #70 Q5 (Đính, #264): typed as dd/mm/yyyy, the weekday shown once the date is valid; no picker.
+            placeholder="dd/mm/yyyy"
+            hint={start ? `${weekdayLabel(start)}. ${startDateHint(today)}` : startDateHint(today)}
+            keyboardType="numbers-and-punctuation"
+          />
+        </PaperCard>
+        <SectionHeader title="Giờ con rảnh mỗi tuần" />
+        <PaperCard>
           <Text style={styles.caption}>Giờ Việt Nam. Chỉ gợi ý gia sư rảnh trùng giờ này cho đủ cả chu kỳ.</Text>
           {stored.irregular ? (
             <Notice
@@ -353,11 +359,9 @@ function NeedForm({
           ) : null}
           <WeekAvailability value={week} onChange={setWeek} saved={stored.available} />
           {notEnough ? <Notice tone="warning" message={notEnough} /> : null}
-        </View>
+        </PaperCard>
         <View style={styles.section}>
-          <Text accessibilityRole="header" style={styles.heading}>
-            Giờ ưu tiên (không bắt buộc)
-          </Text>
+          <SectionHeader title="Giờ ưu tiên (không bắt buộc)" />
           <Text style={styles.caption}>Gia sư rảnh vào giờ ưu tiên được xếp trước. Không chọn cũng được.</Text>
         </View>
       </ScrollView>
@@ -394,11 +398,11 @@ function NeedForm({
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  form: { gap: spacing.lg, paddingBottom: spacing.lg },
+  // v2 PH04 (Figma 88:205, #278): the fields grouped on paper cards.
+  form: { gap: spacing.md, paddingBottom: spacing.lg },
   child: { gap: spacing.xs },
   section: { gap: spacing.sm },
   label: { ...typography.label, color: colors.text },
-  heading: { ...typography.heading, color: colors.text },
   childName: { ...typography.bodyStrong, color: colors.text },
   caption: { ...typography.caption, color: colors.textMuted },
 });

@@ -6,7 +6,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-const { load, runCommand } = await import("./result");
+const { load, loadWithEtag, runCommand } = await import("./result");
 
 const PROBLEM = {
   type: "urn:tutorbridge:problem:VALIDATION_FAILED",
@@ -21,6 +21,23 @@ const PROBLEM = {
 function answer(status: number, error?: unknown, data?: unknown) {
   return Promise.resolve({ data, error, response: new Response(null, { status }) });
 }
+
+describe("loadWithEtag", () => {
+  const withEtag = (etag: string | null) =>
+    Promise.resolve({ data: { id: "v1" }, error: undefined, response: new Response(null, { status: 200, headers: etag ? { ETag: etag } : {} }) });
+
+  it("returns the data with the ETag of its revision, as the server sent it", async () => {
+    expect(await loadWithEtag(withEtag('"3"'))).toEqual({ status: "ok", data: { data: { id: "v1" }, etag: '"3"' } });
+  });
+
+  it("refuses an answer without an ETag instead of guessing one", async () => {
+    expect(await loadWithEtag(withEtag(null))).toEqual({ status: "error" });
+  });
+
+  it("passes a failed read on like load", async () => {
+    expect(await loadWithEtag(answer(404, PROBLEM))).toMatchObject({ status: "not-found" });
+  });
+});
 
 describe("load", () => {
   it("returns the data of a successful read", async () => {
@@ -55,7 +72,14 @@ describe("runCommand", () => {
       state: "failed",
       title: "Dữ liệu chưa hợp lệ.",
       fields: { reason: "Nhập lý do." },
+      kind: "invalid",
+      code: "VALIDATION_FAILED",
     });
+  });
+
+  it("tells a stale revision (412) apart, so a form can lock until it reloads", async () => {
+    const stale = { ...PROBLEM, status: 412, code: "VERSION_CONFLICT", title: "Dữ liệu đã thay đổi.", fields: undefined };
+    expect(await runCommand(answer(412, stale))).toMatchObject({ state: "failed", kind: "stale", code: "VERSION_CONFLICT" });
   });
 
   it("treats a lost connection or a gateway page as an unknown outcome", async () => {

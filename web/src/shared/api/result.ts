@@ -1,5 +1,5 @@
 import "server-only";
-import { fieldErrors, isProblem, problemKind, type Problem } from "@tutorbridge/shared";
+import { fieldErrors, isProblem, problemKind, type Problem, type ProblemKind } from "@tutorbridge/shared";
 import { redirect } from "next/navigation";
 import { SESSION_EXPIRED_PATH } from "@/shared/session/verify";
 
@@ -45,10 +45,27 @@ export async function load<T>(request: Promise<FetchResult<T>>): Promise<LoadRes
   }
 }
 
+/**
+ * load(...) for a resource a write will change: the data with the strong ETag of its revision, which the
+ * write sends back as If-Match (INV-23). An answer without an ETag is an error: no ETag is ever guessed.
+ */
+export async function loadWithEtag<T>(request: Promise<FetchResult<T>>): Promise<LoadResult<{ data: T; etag: string }>> {
+  let etag: string | null = null;
+  const result = await load(
+    request.then((answer) => {
+      etag = answer.response.headers.get("ETag");
+      return answer;
+    }),
+  );
+  if (result.status !== "ok") return result;
+  return etag ? { status: "ok", data: { data: result.data, etag } } : { status: "error" };
+}
+
 /** What a Server Action returns to the form. Plain data, so it crosses to the browser. */
 export type ActionResult<T> =
   | { state: "confirmed"; data: T }
-  | { state: "failed"; title: string; fields: Record<string, string> }
+  /** `kind` tells a stale revision (412) or a conflict (409) apart, so a form can lock until it reloads. */
+  | { state: "failed"; title: string; fields: Record<string, string>; kind?: ProblemKind; code?: string }
   | { state: "unknown" };
 
 /**
@@ -74,7 +91,7 @@ export async function runCommand<T>(request: Promise<FetchResult<T>>): Promise<A
     return { state: "unknown" };
   }
   if (isProblem(error)) {
-    return { state: "failed", title: error.title, fields: fieldErrors(error) };
+    return { state: "failed", title: error.title, fields: fieldErrors(error), kind: problemKind(error), code: error.code };
   }
-  return { state: "failed", title: "Yêu cầu không được chấp nhận.", fields: {} };
+  return { state: "failed", title: "Yêu cầu không được chấp nhận.", fields: {}, kind: problemKind({ status: response.status }) };
 }

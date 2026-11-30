@@ -1,6 +1,5 @@
 // COM01 Hộp thông báo (UC15, FR-41, TX30). Thiết kế: docs/design/ui/screens/COM01.md
-// Mở thông báo: đánh dấu đã đọc rồi tới CL01 (lớp) hoặc PH09 (đề nghị, phía phụ huynh). Thông báo đề nghị của
-// gia sư chỉ đánh dấu đã đọc cho tới khi GS05 có màn hình đọc một đề nghị.
+// Mở thông báo: đánh dấu đã đọc rồi tới CL01 (lớp), PH09 (đề nghị, phía phụ huynh) hoặc GS05 (đề nghị, phía gia sư).
 import { formatDateTime } from "@tutorbridge/shared";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -19,18 +18,18 @@ type Props = {
   role: InboxRole;
   /** CL01 of the class a notification is about; the server checks the reader's access again there. */
   onOpenClass?: (classId: string) => void;
-  /** PH09 of the parent's offer a notification is about; the server checks access again there too. */
+  /** The offer a notification is about: PH09 for the parent, GS05 for the tutor; the server checks access again there too. */
   onOpenOffer?: (offerId: string) => void;
 };
 
 /** What a notification opens. */
 export type Target = { kind: "class" | "offer"; id: string };
 
-/** The screen a notification leads to, or null when there is none yet (the tutor's offers: GS05). */
-export function targetOf(role: InboxRole, notification: Notification): Target | null {
+/** The screen a notification leads to, or null for a target type the app does not open. */
+export function targetOf(notification: Notification): Target | null {
   if (notification.targetType === "CLASS") return { kind: "class", id: notification.targetId };
-  // targetId of an OFFER notification is the offer's id, which PH09 reads.
-  if (notification.targetType === "OFFER" && role === "PARENT") return { kind: "offer", id: notification.targetId };
+  // targetId of an OFFER notification is the offer's id, which PH09 and GS05 read with getOffer.
+  if (notification.targetType === "OFFER") return { kind: "offer", id: notification.targetId };
   return null;
 }
 
@@ -47,7 +46,7 @@ export function NotificationsScreen({ role, onOpenClass, onOpenOffer }: Props) {
 
   const handlers: Handlers = { onOpenClass, onOpenOffer };
   const opens = (notification: Notification) => {
-    const target = targetOf(role, notification);
+    const target = targetOf(notification);
     return target !== null && handlerOf(target, handlers) !== undefined;
   };
 
@@ -63,7 +62,7 @@ export function NotificationsScreen({ role, onOpenClass, onOpenOffer }: Props) {
   }, [confirmed, markedTarget]);
 
   function open(notification: Notification) {
-    const target = targetOf(role, notification);
+    const target = targetOf(notification);
     if (notification.read) {
       // Already read: nothing to mark, only the screen to open.
       if (target) handlerOf(target, handlers)?.(target.id);
@@ -137,7 +136,7 @@ type ItemProps = { notification: Notification; title: string; opens: boolean; di
 /**
  * Figma `NotificationItem`: unread has the tinted background, a dot, a heavier title and the words
  * "Chưa đọc", so the state never depends on colour alone. An unread item can be pressed to mark it read; a read
- * one only when it leads to a screen (CL01, PH09).
+ * one only when it leads to a screen (CL01, PH09, GS05).
  */
 function NotificationItem({ notification, title, opens, disabled, onOpen }: ItemProps) {
   const unread = !notification.read;

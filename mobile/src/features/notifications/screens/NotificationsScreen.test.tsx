@@ -313,7 +313,13 @@ describe("COM01 Hộp thông báo", () => {
 
       expect(onOpenClass).toHaveBeenCalledWith(CLASS.targetId);
       expect(posts(server)).toHaveLength(0);
-      // The tutor's offer has no screen to open yet (GS05): read, it is not a button.
+    });
+
+    it("keeps a read offer notification as plain text when the inbox has no screen to open it on", async () => {
+      server = mockApi({ "GET /me/notifications": () => page([EXPIRED]) });
+      await renderInbox("TUTOR", jest.fn());
+      await screen.findByText("Một đề nghị nhận lớp đã hết hạn");
+
       expect(screen.queryByRole("button", { name: /Một đề nghị nhận lớp đã hết hạn/ })).toBeNull();
     });
 
@@ -373,7 +379,7 @@ describe("COM01 Hộp thông báo", () => {
       expect(posts(server)).toHaveLength(0);
     });
 
-    it("only marks the tutor's offer notification read: GS05 is not there yet", async () => {
+    it("marks the tutor's offer notification read, then opens the offer on GS05 once the server confirms", async () => {
       const SENT = note("3e0f7c61-5d84-4dba-8d76-9a4c3f5e2b43", "OFFER_SENT", "2026-11-18T02:15:00Z");
       server = mockApi({
         "GET /me/notifications": () => page([SENT]),
@@ -386,11 +392,23 @@ describe("COM01 Hộp thông báo", () => {
 
       await press("Bạn có đề nghị nhận lớp mới, Chưa đọc, 09:15 18/11/2026");
 
-      expect(await screen.findByText("Đã đọc, 09:15 18/11/2026")).toBeOnTheScreen();
-      expect(onOpenOffer).not.toHaveBeenCalled();
+      await waitFor(() => expect(onOpenOffer).toHaveBeenCalledWith(SENT.targetId));
+      expect(onOpenOffer).toHaveBeenCalledTimes(1);
       expect(onOpenClass).not.toHaveBeenCalled();
-      // Read now, it leads nowhere, so it is no longer a button.
-      expect(screen.queryByRole("button", { name: /Bạn có đề nghị nhận lớp mới/ })).toBeNull();
+      expect(posts(server)).toHaveLength(1);
+    });
+
+    it("opens the tutor's offer of a notification already read without sending anything", async () => {
+      const EXPIRED_TUTOR = note("61320f94-80b7-4aed-90a9-c36f6281547b", "OFFER_EXPIRED", "2026-11-11T01:00:00Z", true);
+      server = mockApi({ "GET /me/notifications": () => page([EXPIRED_TUTOR]) });
+      const onOpenOffer = jest.fn();
+      await renderInbox("TUTOR", jest.fn(), onOpenOffer);
+      await screen.findByText("Một đề nghị nhận lớp đã hết hạn");
+
+      await press("Một đề nghị nhận lớp đã hết hạn, Đã đọc, 08:00 11/11/2026");
+
+      expect(onOpenOffer).toHaveBeenCalledWith(EXPIRED_TUTOR.targetId);
+      expect(posts(server)).toHaveLength(0);
     });
 
     it("stays on the inbox when the mark is refused or in doubt", async () => {

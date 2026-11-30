@@ -157,6 +157,51 @@ describe("COM01 routes", () => {
     expect(screen).toHavePathname("/parent/notifications");
   });
 
+  it("opens the tutor's offer on GS05 from an offer notification, and comes back to the inbox", async () => {
+    const OFFER_ID = "2e3f4a5b-6c7d-4e8f-9a0b-1c2d3e4f5a02";
+    const note = { ...INBOX.items[0], eventType: "OFFER_SENT", targetType: "OFFER", targetId: OFFER_ID };
+    const offer = {
+      id: OFFER_ID,
+      needId: "3d9e6b5a-4c73-4caf-9c65-8f3b2e4d1a32",
+      needVersionId: "4e0f7c6b-5d84-4dba-8d76-9a4c3f5e2b43",
+      revision: 1,
+      state: "PENDING",
+      tutorId: CLASS.tutorId,
+      goalSnapshot: "Toán 8, hằng đẳng thức và phân thức",
+      durationMinutes: 90,
+      frequencyPer7Days: 2,
+      cycleStartDate: "2026-11-18",
+      rateVnd60: 250000,
+      priceVndSession: 375000,
+      schedule: [{ start: "2026-11-18T11:00:00Z", end: "2026-11-18T12:30:00Z" }],
+      sentAt: "2026-11-17T11:00:00Z",
+      expiresAt: "2026-11-19T11:00:00Z",
+      reasonCode: null,
+      classId: null,
+    };
+    server = mockApi({
+      "GET /me/notifications": () => json(200, { ...INBOX, items: [note] }),
+      "POST /notifications/{notificationId}/read": () => json(200, { ...note, read: true }),
+      "GET /offers/{offerId}": () =>
+        new Response(JSON.stringify(offer), { status: 200, headers: { "Content-Type": "application/json", ETag: '"1"' } }),
+    });
+    storeSession(fakeSession("TUTOR"));
+    await renderRouter("./src/app", { initialUrl: "/tutor/notifications" });
+
+    await act(async () =>
+      fireEvent.press(await screen.findByRole("button", { name: "Bạn có đề nghị nhận lớp mới, Chưa đọc, 21:02 17/11/2026" })),
+    );
+
+    expect(await screen.findByText(`“${offer.goalSnapshot}”`)).toBeOnTheScreen();
+    expect(screen.getByText("Đang chờ bạn trả lời")).toBeOnTheScreen();
+    expect(screen).toHavePathname(`/tutor/offers/${OFFER_ID}`);
+    expect(server.requests.filter((r) => r.method === "POST")).toHaveLength(1);
+    expect(server.unexpected).toEqual([]);
+
+    await act(async () => fireEvent.press(screen.getByRole("button", { name: "Quay lại" })));
+    expect(screen).toHavePathname("/tutor/notifications");
+  });
+
   it("ends the session on a 401", async () => {
     server = mockApi({
       "GET /me/notifications": () => problem(401, "AUTHENTICATION_REQUIRED", "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."),

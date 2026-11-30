@@ -67,6 +67,20 @@ describe("parent tab bar", () => {
     expect(screen.queryByRole("button", { name: "Bảo mật" })).toBeNull();
   });
 
+  it("counts unread notifications past the first page, page after page (Codex, #298)", async () => {
+    storeSession(fakeSession("PARENT"));
+    const readPage = [note(10, true), note(11, true)];
+    server = parentApi({
+      "GET /me/notifications": (request) =>
+        new URL(request.url).searchParams.get("cursor") === "n2"
+          ? json(200, { items: [note(20, false)], nextCursor: null })
+          : json(200, { items: readPage, nextCursor: "n2" }),
+    });
+    await renderRouter("./src/app", { initialUrl: "/parent" });
+
+    await waitFor(() => expect(tabs()).toContain("Thông báo, 1 thông báo chưa đọc"));
+  });
+
   it("Tài khoản lists PH02 and AUTH06, without the child switcher; the tab bar stays off the screens it opens", async () => {
     storeSession(fakeSession("PARENT"));
     server = parentApi();

@@ -253,13 +253,18 @@ describe("choosing another child on a class screen (Codex review of #295)", () =
     expect(router.canGoBack()).toBe(false);
   });
 
-  it("from PH01 through the list: back from the new list returns to PH01, not to the old class", async () => {
+  it("from PH01's 'Buổi sắp tới' to CL02: back from the other child's list returns to PH01, not to the old class", async () => {
     storeSession(fakeSession("PARENT"));
     server = serve();
     await renderRouter("./src/app", { initialUrl: "/parent" });
-    await act(async () => fireEvent.press(await screen.findByRole("button", { name: "Lớp học" })));
+    await act(async () => fireEvent.press(await screen.findByRole("button", { name: "Xem lịch của Minh An" })));
+    expect(screen).toHavePathname(`/parent/classes/${CLASS_ID}/sessions`);
+    await screen.findByText("Toán 8, 1 buổi từ 20/11 đến 20/11/2030");
 
-    await toSessionsThenOtherChild();
+    await act(async () => fireEvent.press(screen.getByRole("button", { name: "Đổi con. Đang xem Minh An, lớp 8" })));
+    await act(async () => fireEvent.press(screen.getByRole("radio", { name: "Bảo Ngọc. Lớp 8." })));
+    expect(screen).toHavePathname("/parent/classes");
+    expect(await screen.findByText(/^Bảo Ngọc chưa có lớp nào/)).toBeOnTheScreen();
 
     await act(async () => router.back());
     expect(screen).toHavePathname("/parent");

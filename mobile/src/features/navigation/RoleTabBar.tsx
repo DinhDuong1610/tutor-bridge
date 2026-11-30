@@ -1,5 +1,5 @@
 import { usePathname, useRouter, type Href } from "expo-router";
-import { useNotifications } from "@/features/notifications/api";
+import { useUnreadNotifications } from "@/features/notifications/api";
 import { NavigationBar, type NavigationTab } from "@/shared/ui/NavigationBar";
 
 type Role = "PARENT" | "TUTOR";
@@ -39,11 +39,16 @@ export function RoleTabBar({ role }: { role: Role }) {
   return <Bar tabs={tabs} selectedKey={current.key} />;
 }
 
+/** "99+" from 100 on (NavigationBar), so counting further changes nothing. */
+const BADGE_ENOUGH = 100;
+
 function Bar({ tabs, selectedKey }: { tabs: Tab[]; selectedKey: string }) {
   const router = useRouter();
-  // "3 thông báo chưa đọc" (05): the unread ones of the first inbox page, which COM01 shares. A failed read shows
-  // no badge rather than a wrong number.
-  const unread = useNotifications().data?.pages[0]?.items.filter((notification) => !notification.read).length ?? 0;
+  // "3 thông báo chưa đọc" (05). The contract has no unread count, so the shared inbox is read page after page
+  // until 100 unread ones are found, where the badge says "99+", or the inbox ends (Codex review of #298): a
+  // page of read ones never hides the rest. While that is not known, or the current read failed (even with older
+  // pages cached, INV-06), there is no badge rather than a partial or old number.
+  const unread = useUnreadNotifications(BADGE_ENOUGH)?.length ?? 0;
   return (
     <NavigationBar
       tabs={tabs.map(({ key, label, icon }) => ({ key, label, icon, unread: key === "notifications" ? unread : undefined }))}

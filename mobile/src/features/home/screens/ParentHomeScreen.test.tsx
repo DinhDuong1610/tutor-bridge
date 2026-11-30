@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, within } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { SelectedStudentProvider } from "@/features/students/selection";
 import { json, mockApi, problem } from "@/shared/test/mockApi";
@@ -268,6 +268,48 @@ describe("PH01 Trang chủ phụ huynh", () => {
       expect(screen.queryByText("90 phút, Minh An học với Nguyễn Thị Lan")).toBeNull();
     });
 
+    it("reads every page of listClasses: a class on page two can hold the nearest session, and it is counted (Codex, #296)", async () => {
+      server = serve({
+        "GET /students": () => page([MINH]),
+        "GET /me/classes": (request) =>
+          new URL(request.url).searchParams.get("cursor") === "c1"
+            ? page([item(2, HA, "2026-11-25")])
+            : json(200, { items: [item(1, LAN, null)], nextCursor: "c1" }),
+        "GET /tutors/{tutorId}/public-profile": tutors,
+      });
+      await renderHome();
+
+      expect(await screen.findByText("90 phút, Minh An học với Trần Văn Hà")).toBeOnTheScreen();
+      const reads = server.requests.map((r) => new URL(r.url)).filter((url) => url.pathname.endsWith("/me/classes"));
+      expect(reads.map((url) => [url.searchParams.get("studentId"), url.searchParams.get("cursor")])).toEqual([
+        [MINH.id, null],
+        [MINH.id, "c1"],
+      ]);
+      await act(async () => fireEvent.press(switcher("Minh An, lớp 8")));
+      expect(screen.getByRole("radio", { name: "Minh An. Lớp 8. Có 2 lớp đang học." })).toBeChecked();
+    });
+
+    it("INV-06 a refresh answering 403 drops the sessions and the count loaded before (Codex, #296)", async () => {
+      let reads = 0;
+      server = serve({
+        "GET /students": () => page([MINH]),
+        "GET /me/classes": () => {
+          reads += 1;
+          return reads === 1 ? page([item(1, LAN, "2026-11-25")]) : problem(403, "ACCESS_UNAVAILABLE", "Bạn không có quyền.");
+        },
+        "GET /tutors/{tutorId}/public-profile": tutors,
+      });
+      const { queryClient } = await renderHome();
+      expect(await screen.findByText("90 phút, Minh An học với Nguyễn Thị Lan")).toBeOnTheScreen();
+
+      await act(async () => queryClient.invalidateQueries({ queryKey: ["classes", "list"] }));
+
+      expect(await screen.findByText("Bạn không còn quyền xem nội dung này.")).toBeOnTheScreen();
+      expect(screen.queryByText("90 phút, Minh An học với Nguyễn Thị Lan")).toBeNull();
+      await act(async () => fireEvent.press(switcher("Minh An, lớp 8")));
+      expect(screen.getByRole("radio", { name: "Minh An. Lớp 8." })).toBeChecked();
+    });
+
     it("Q3 the switcher counts each child's classes in progress, not offers", async () => {
       server = serve({
         "GET /students": () => page([MINH, NGOC]),
@@ -361,6 +403,66 @@ describe("PH01 Trang chủ phụ huynh", () => {
 
       await act(async () => fireEvent.press(screen.getByRole("button", { name: "Xem tất cả thông báo" })));
       expect(onNotifications).toHaveBeenCalledTimes(1);
+    });
+
+    it("reads the next inbox page when the first holds fewer than three unread (Codex, #297)", async () => {
+      const readPage = Array.from({ length: 3 }, (_, i) => note(10 + i, "CLASS_CREATED", "2026-11-18T02:15:00Z", true));
+      server = serve({
+        "GET /students": () => page([MINH]),
+        "GET /me/notifications": (request) =>
+          new URL(request.url).searchParams.get("cursor") === "n2"
+            ? page([note(20, "OFFER_EXPIRED", "2026-11-15T11:00:00Z")])
+            : json(200, { items: readPage, nextCursor: "n2" }),
+      });
+      await renderHome();
+
+      expect(await screen.findByText("Một đề nghị của bạn đã hết hạn")).toBeOnTheScreen();
+      expect(screen.getAllByText(/^Chưa đọc, /)).toHaveLength(1);
+      const reads = server.requests.map((r) => new URL(r.url)).filter((url) => url.pathname.endsWith("/me/notifications"));
+      expect(reads.map((url) => url.searchParams.get("cursor"))).toEqual([null, "n2"]);
+    });
+
+    it("stops reading the inbox once three unread ones are found", async () => {
+      server = serve({
+        "GET /students": () => page([MINH]),
+        "GET /me/notifications": () =>
+          json(200, {
+            items: [note(1, "CLASS_CREATED", "2026-11-18T02:15:00Z"), note(2, "CLASS_CREATED", "2026-11-17T02:15:00Z"), note(3, "CLASS_CREATED", "2026-11-16T02:15:00Z")],
+            nextCursor: "n2",
+          }),
+      });
+      await renderHome();
+
+      expect(await screen.findAllByText(/^Chưa đọc, /)).toHaveLength(3);
+      expect(server.requests.filter((r) => r.url.includes("/me/notifications"))).toHaveLength(1);
+    });
+
+    it("INV-06 a refresh answering 403 drops the offers and notifications loaded before (Codex, #297)", async () => {
+      const reads = { offers: 0, notifications: 0 };
+      const refusedAfterFirst = (key: keyof typeof reads, body: () => Response) => () => {
+        reads[key] += 1;
+        return reads[key] === 1 ? body() : problem(403, "ACCESS_UNAVAILABLE", "Bạn không có quyền.");
+      };
+      server = serve({
+        "GET /students": () => page([MINH]),
+        "GET /students/{studentId}/needs": () => page([need("CONFIRMED", COMPLETE)]),
+        "GET /me/offers": refusedAfterFirst("offers", () => page([anOffer(NEED_ID, LAN)])),
+        "GET /me/notifications": refusedAfterFirst("notifications", () => page([note(1, "CLASS_CREATED", "2026-11-17T14:02:00Z")])),
+        "GET /tutors/{tutorId}/public-profile": lan,
+      });
+      const { queryClient } = await renderHome(new Date("2026-11-18T03:00:00Z"));
+      expect(await screen.findByText("Đề nghị gửi Nguyễn Thị Lan")).toBeOnTheScreen();
+      expect(await screen.findByText("Lớp học đã được chốt")).toBeOnTheScreen();
+
+      await act(async () => {
+        await queryClient.invalidateQueries({ queryKey: ["offers"] });
+        await queryClient.invalidateQueries({ queryKey: ["notifications"] });
+      });
+
+      await waitFor(() => expect(screen.queryByText("Đề nghị gửi Nguyễn Thị Lan")).toBeNull());
+      expect(screen.queryByText("Lớp học đã được chốt")).toBeNull();
+      expect(screen.queryByText("Thông báo mới")).toBeNull();
+      expect(reads).toEqual({ offers: 2, notifications: 2 });
     });
 
     it("a failed read of offers or notifications leaves those cards out; the rest of the home stays", async () => {

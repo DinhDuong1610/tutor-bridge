@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { json, mockApi, problem } from "@/shared/test/mockApi";
 import { renderScreen } from "@/shared/test/renderScreen";
 import { fakeSession } from "@/shared/test/session";
@@ -59,6 +59,12 @@ function serve({
     "GET /me/offers": offers,
     "GET /me/notifications": notifications,
   });
+}
+
+async function renderHomeWithClient() {
+  const handlers = { onOpen: jest.fn(), onSecurity: jest.fn(), onNotifications: jest.fn(), onOffers: jest.fn(), onClassSessions: jest.fn(), onOpenOffer: jest.fn() };
+  const { queryClient } = await renderScreen(<TutorHomeScreen {...handlers} now={() => NOW} />, { session: fakeSession("TUTOR") });
+  return { ...handlers, queryClient };
 }
 
 async function renderHome() {
@@ -231,6 +237,24 @@ describe("GS01 Trang chủ gia sư", () => {
 
     await act(async () => fireEvent.press(screen.getByRole("button", { name: "Xem đề nghị" })));
     expect(onOpenOffer).toHaveBeenCalledWith(waiting.id);
+  });
+
+  it("INV-06 a refresh answering 403 drops the offer card loaded before (Codex, #297)", async () => {
+    let reads = 0;
+    const waiting = anOffer("5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b", "2d9e6b50-4c73-4caf-9c65-8f3b2e4d1032", { expiresAt: "2026-11-24T11:00:00Z" });
+    server = serve({
+      offers: () => {
+        reads += 1;
+        return reads === 1 ? json(200, { items: [waiting], nextCursor: null }) : problem(403, "ACCESS_UNAVAILABLE", "Bạn không có quyền.");
+      },
+    });
+    const { queryClient } = await renderHomeWithClient();
+    expect(await screen.findByText("Đề nghị nhận lớp mới, Toán 8 đại số")).toBeOnTheScreen();
+
+    await act(async () => queryClient.invalidateQueries({ queryKey: ["offers"] }));
+
+    await waitFor(() => expect(screen.queryByText("Đề nghị nhận lớp mới, Toán 8 đại số")).toBeNull());
+    expect(screen.queryByRole("button", { name: "Xem đề nghị" })).toBeNull();
   });
 
   it("#14 the tutor's unread notifications, and 'Xem tất cả thông báo' to COM01", async () => {

@@ -3,7 +3,7 @@
 // học trong bảng chọn con, đề nghị đang chờ trong "Việc đang chờ" và "Thông báo mới" (Đính, 01/12/2026).
 import type { ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { useActiveClassCounts, useFirstClasses } from "@/features/classes/api";
+import { useActiveClassCounts, useAllClasses } from "@/features/classes/api";
 import { UpcomingSessions } from "@/features/classes/components/UpcomingSessions";
 import { HomeNotifications } from "@/features/notifications/components/HomeNotifications";
 import { useStudents } from "@/features/students/api";
@@ -137,7 +137,7 @@ function ChildHome({
   staleNotice: ReactNode;
 }) {
   const counts = useActiveClassCounts(items.map((student) => student.id));
-  const classes = useFirstClasses(selected.id);
+  const classes = useAllClasses(selected.id);
   const choices = studentChoices(items, counts);
 
   return (

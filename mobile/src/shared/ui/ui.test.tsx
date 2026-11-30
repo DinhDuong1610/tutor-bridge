@@ -32,8 +32,12 @@ const problem = (status: number, title = "Không được phép.") =>
     traceId: "0123456789abcdef0123456789abcdef",
   });
 
+/** The client of the last `wrap`, so a test can refresh what a screen loaded. */
+let lastClient = new QueryClient();
+
 function wrap(children: ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+  lastClient = client;
   return (
     <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 400, height: 800 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
@@ -88,6 +92,32 @@ describe("QueryScreen", () => {
 
     expect(await screen.findByText(message)).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "Thử lại" })).toBeNull();
+  });
+
+  it.each([
+    [403, "Bạn không còn quyền xem nội dung này."],
+    [404, "Không tìm thấy nội dung này. Có thể nó đã bị xóa hoặc bạn không có quyền xem."],
+  ])("INV-06 a refresh answering %i drops the data loaded before (Codex, #295)", async (status, message) => {
+    const load = jest.fn().mockResolvedValueOnce(["Minh"]).mockRejectedValueOnce(problem(status));
+    await render(wrap(<Probe load={load} />));
+    expect(await screen.findByText("Minh")).toBeOnTheScreen();
+
+    await act(async () => lastClient.refetchQueries({ queryKey: ["probe"] }));
+
+    expect(await screen.findByText(message)).toBeOnTheScreen();
+    expect(screen.queryByText("Minh")).toBeNull();
+    expect(screen.queryByText("Không cập nhật được. Đang hiển thị dữ liệu đã tải trước đó.")).toBeNull();
+  });
+
+  it("a refresh that fails for the connection keeps the data, with the stale warning", async () => {
+    const load = jest.fn().mockResolvedValueOnce(["Minh"]).mockRejectedValueOnce(new UnknownOutcomeError());
+    await render(wrap(<Probe load={load} />));
+    expect(await screen.findByText("Minh")).toBeOnTheScreen();
+
+    await act(async () => lastClient.refetchQueries({ queryKey: ["probe"] }));
+
+    expect(await screen.findByText("Không cập nhật được. Đang hiển thị dữ liệu đã tải trước đó.")).toBeOnTheScreen();
+    expect(screen.getByText("Minh")).toBeOnTheScreen();
   });
 
   it("shows nothing for a 401, which the session handles", async () => {

@@ -2,7 +2,10 @@ import { useInfiniteQuery, useQueries, useQuery } from "@tanstack/react-query";
 import { api } from "@/shared/api/client";
 import { call } from "@/shared/api/errors";
 import type { QueryState } from "@/shared/ui/QueryScreen";
+import type { components } from "@tutorbridge/api-client";
 import type { Session } from "./weeks";
+
+type ClassListItem = components["schemas"]["ClassListItem"];
 
 const PAGE_LIMIT = 50; // maxItems of SessionPage and ClassPage
 // A class in Lát 1 has one cycle of at most 12 sessions (BR04), so one page holds them all. The cap
@@ -40,29 +43,51 @@ export function useClassList(studentId: string) {
   });
 }
 
-/**
- * The first page of listClasses (50 classes, newest first): enough for the home's "Buổi sắp tới" and the
- * switcher's count (Đính, #14, 01/12/2026). A parent names the child; a tutor sends none and gets their own.
- */
-const firstClassesKey = (studentId: string | null) => ["classes", "list", studentId ?? "own", "first-page"] as const;
-const firstClasses = (studentId: string | null) => () =>
-  call(api.GET("/me/classes", { params: { query: { limit: PAGE_LIMIT, ...(studentId ? { studentId } : {}) } } }));
+/** Raised when a list has more pages than the app reads: a part is never shown as the whole. */
+export class TooManyPagesError extends Error {}
 
-export function useFirstClasses(studentId: string | null) {
-  return useQuery({ queryKey: firstClassesKey(studentId), queryFn: firstClasses(studentId) });
+/**
+ * Every class of a child (or the tutor's own, with no studentId), all pages of listClasses read in order
+ * (Codex review of #296): listClasses sorts by creation, not by the next session, so a class on page two can
+ * hold the nearest session, and the switcher's count covers every class. A parent or tutor has few classes;
+ * past MAX_PAGES pages (500 classes) the read fails rather than show a part as the whole.
+ */
+const allClassesKey = (studentId: string | null) => ["classes", "list", studentId ?? "own", "all"] as const;
+const allClasses = (studentId: string | null) => async () => {
+  const items: ClassListItem[] = [];
+  let cursor: string | null = null;
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    const result: { items: ClassListItem[]; nextCursor?: string | null } = await call(
+      api.GET("/me/classes", {
+        params: { query: { limit: PAGE_LIMIT, ...(studentId ? { studentId } : {}), ...(cursor ? { cursor } : {}) } },
+      }),
+    );
+    items.push(...result.items);
+    cursor = result.nextCursor ?? null;
+    if (!cursor) return { items };
+  }
+  throw new TooManyPagesError("listClasses has more pages than the app reads");
+};
+
+/** "Buổi sắp tới" of PH01 (one child) and GS01 (the tutor's own): every class with its next session. */
+export function useAllClasses(studentId: string | null) {
+  return useQuery({ queryKey: allClassesKey(studentId), queryFn: allClasses(studentId) });
 }
 
 /**
- * "Có {n} lớp đang học" of the switcher (Đính, #14 Q3): ACTIVE classes on each child's first page. A child
- * whose read fails or is still loading has no count, and the switcher says only the grade.
+ * "Có {n} lớp đang học" of the switcher (Đính, #14 Q3): ACTIVE classes of each child, over all pages. A child
+ * whose read is loading or failed, even with an older count cached, has no count (INV-06: a refresh answering
+ * 403 must not leave the old number), and the switcher says only the grade.
  */
 export function useActiveClassCounts(studentIds: readonly string[]): ReadonlyMap<string, number> {
   return useQueries({
-    queries: studentIds.map((studentId) => ({ queryKey: firstClassesKey(studentId), queryFn: firstClasses(studentId) })),
+    queries: studentIds.map((studentId) => ({ queryKey: allClassesKey(studentId), queryFn: allClasses(studentId) })),
     combine: (results) =>
       new Map(
         results.flatMap((result, i) =>
-          result.data ? [[studentIds[i], result.data.items.filter((item) => item.class.state === "ACTIVE").length] as const] : [],
+          result.data && !result.isError
+            ? [[studentIds[i], result.data.items.filter((item) => item.class.state === "ACTIVE").length] as const]
+            : [],
         ),
       ),
   });

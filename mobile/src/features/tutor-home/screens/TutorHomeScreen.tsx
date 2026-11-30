@@ -7,7 +7,7 @@ import { PaperCard } from "@/shared/ui/PaperCard";
 import { QueryScreen } from "@/shared/ui/QueryScreen";
 import { SectionHeader } from "@/shared/ui/SectionHeader";
 import { colors, radius, spacing, typography } from "@/shared/ui/theme";
-import { useFirstClasses } from "@/features/classes/api";
+import { useAllClasses } from "@/features/classes/api";
 import { UpcomingSessions } from "@/features/classes/components/UpcomingSessions";
 import { HomeNotifications } from "@/features/notifications/components/HomeNotifications";
 import { useReceivedOffers } from "@/features/offers/api";
@@ -36,9 +36,11 @@ export function TutorHomeScreen({
 }: Props) {
   const home = useTutorHome();
   // Its own read: a failure shows in the block only, the rest of the home stays.
-  const classes = useFirstClasses(null);
-  // Offers waiting for the tutor, soonest deadline first. A failed read leaves them out; GS05 shows the errors.
-  const received = useReceivedOffers().offers;
+  const classes = useAllClasses(null);
+  // Offers waiting for the tutor, soonest deadline first. A read that fails, even after an earlier one loaded,
+  // leaves them out (Đính, #14 review; INV-06 after a 403); GS05 shows the errors.
+  const offersRead = useReceivedOffers();
+  const received = offersRead.isError ? undefined : offersRead.offers;
   const waiting = (received ?? []).filter((offer) => offer.state === "PENDING").sort((a, b) => a.expiresAt.localeCompare(b.expiresAt));
   return (
     <QueryScreen

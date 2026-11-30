@@ -65,7 +65,9 @@ export function QueryBody<T>({ query, empty, placesStaleNotice, children }: Omit
       </View>
     );
   }
-  if (query.isError && query.data === undefined) {
+  // Lost access wins over data already loaded (INV-06, Codex review of #295): a refresh that answers 403 or 404
+  // shows the approved state and drops the old content, never "Đang hiển thị dữ liệu đã tải trước đó."
+  if (query.isError && (query.data === undefined || isLostAccess(query.error))) {
     return <LoadError error={query.error} retry={() => void query.refetch()} />;
   }
   const data = query.data as T;
@@ -83,6 +85,11 @@ export function QueryBody<T>({ query, empty, placesStaleNotice, children }: Omit
       {isEmpty ? <Notice tone="info" message={empty.message} action={empty.action} /> : children(data, staleNotice)}
     </>
   );
+}
+
+/** 403 or 404 from the server: the reader may no longer see what was loaded before. */
+export function isLostAccess(error: unknown): boolean {
+  return error instanceof ApiError && (error.kind === "forbidden" || error.kind === "not-found");
 }
 
 function LoadError({ error, retry }: { error: Error | null; retry: () => void }) {

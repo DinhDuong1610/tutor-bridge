@@ -75,7 +75,8 @@ describe("example admin form", () => {
     await userEvent.click(screen.getByRole("button", { name: "Gửi quyết định" }));
 
     expect(await screen.findByText("Lỗi: Lý do quá chung chung.")).toBeTruthy();
-    expect(screen.getByText("Vui lòng sửa các ô được đánh dấu rồi gửi lại.")).toBeTruthy();
+    // The field error and the summary come from the same answer, but may land in different renders.
+    expect(await screen.findByText("Vui lòng sửa các ô được đánh dấu rồi gửi lại.")).toBeTruthy();
     expect((screen.getByLabelText("Lý do") as HTMLInputElement).value).toBe("Không rõ");
 
     await userEvent.clear(screen.getByLabelText("Lý do"));

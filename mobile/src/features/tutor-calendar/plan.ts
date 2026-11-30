@@ -89,8 +89,8 @@ export function freeCount(windows: readonly CalendarWindow[]): number {
 
 /**
  * The warning of the "Dữ liệu xấu nhất" frame, in 8 weeks since OP-26 (the frame still says 28 days). Past 200
- * the server refuses the calendar, so "Xem lại" is blocked (Đính, #263 review, 28/11/2026). TBD #69: no
- * approved copy for that case, so it keeps the frame's words with "vượt" for "gần".
+ * the server refuses the calendar, so "Xem lại" is blocked (Đính, #263 review, 28/11/2026); Đính approved the
+ * wording past 200 on #69 (01/12/2026).
  */
 export function limitNotice(windows: number): { blocks: boolean; message: string } | null {
   if (windows < NEAR_LIMIT) return null;

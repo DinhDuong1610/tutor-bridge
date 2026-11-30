@@ -3,7 +3,7 @@
 - **Trạng thái thiết kế:** Đã duyệt v2 "Xưởng hình giấy" (Đính, 29/11/2026, #278); trước đó: Đã duyệt v1 (Đính, 10/11/2026); khung TBD chưa duyệt; câu đổi mật khẩu sửa 13/11/2026 (#143)
 - **Version Figma:** `Lát 1 v1 2026-11-10` (named version lưu tay trong Figma)
 - **Node:** section [12:1287](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=12-1287)
-- **Node v2 "Xưởng hình giấy":** [90:1016](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=90-1016); version Figma v2: TBD (chờ Đính lưu named version, #278)
+- **Node v2 "Xưởng hình giấy":** [90:1016](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=90-1016); version Figma v2: `Lát 1 v2 2026-11-29` (tên Đính chốt ngày 01/12/2026, #278)
 - **Kênh:** Android
 - **Route (đề xuất, Issue giao diện được chỉnh nếu xung đột router):** `/parent/account/security`, `/tutor/account/security`
 - **Issue giao diện:** TB-10
@@ -11,6 +11,12 @@
 - **API:** `listOwnSessions`, `revokeOwnSession`, `reauthenticate`, `changePassword`, `logoutAccount`
 
 ## Ảnh
+
+Thiết kế hiện hành: v2 "Xưởng hình giấy" (`Lát 1 v2 2026-11-29`), mỗi ảnh là một frame theo thứ tự node v2 ở trên. Trang v2 trong Figma chỉ vẽ frame chính của màn, không có frame trạng thái (lỗi, rỗng, mất quyền, dữ liệu xấu nhất, chữ 200%): các trạng thái đó vẫn theo ảnh và bảng node v1 bên dưới, chỉ đổi phần nhìn theo token và component v2 (#278 quyết định 3).
+
+![AUTH06 v2](img/AUTH06-v2.png)
+
+Ảnh của thiết kế trước v2:
 
 ![AUTH06 v1](img/AUTH06-v1.png)
 

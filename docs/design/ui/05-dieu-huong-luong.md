@@ -23,7 +23,7 @@ Tab lấy từ `03-man-hinh.md`, chỉ giữ tab có màn hình trong Lát 1. Ta
 - Số chưa đọc trên tab Thông báo đếm thông báo chưa đọc ở trang đầu hộp thư (50 thông báo mới nhất), chung dữ liệu với COM01. Đọc lỗi thì không hiện số.
 - Nút tròn "Lớp học" nổi giữa dock của frame v2 chưa làm: tab "Lớp học" dùng ô như các tab khác. TBD (Đính) nếu cần.
 - Màn "Tài khoản" (`/parent/account`, `/tutor/account`): tiêu đề "Tài khoản", một tờ giấy với mỗi mục một dòng (icon và tên mục, cả dòng là nút cao tối thiểu 48). Không có thanh chọn con. Phụ huynh: "Hồ sơ các con" (PH02), "Bảo mật và phiên" (AUTH06). Gia sư: "Hồ sơ chuyên môn và học phí" (GS02), "Minh chứng và kết quả xác minh" (GS03), "Bảo mật và phiên" (AUTH06). Tên mục lấy từ tiêu đề các màn đã duyệt.
-- Chưa có con: các tab PH01, Tìm gia sư, Lớp học hiện lời nhắc tạo hồ sơ con kèm nút "Thêm hồ sơ con" như đã có; Thông báo và Tài khoản không gắn với con.
+- Chưa có con: các tab PH01, Tìm gia sư, Lớp học hiện lời nhắc tạo hồ sơ con kèm nút "Thêm hồ sơ con" như đã có. Tab Thông báo và Tài khoản vẫn mở COM01 và màn Tài khoản. TBD (Đính): dòng trên của mục này và tiêu chí #205 ghi "mọi tab dẫn tới PH02"; nếu Tài khoản cũng dẫn tới PH02 thì phụ huynh chưa có con không vào được AUTH06 để đổi mật khẩu hay đăng xuất (Codex rà #192 yêu cầu luôn tới được). Đính chọn: giữ ngoại lệ cho Thông báo và Tài khoản, hay cho mọi tab dẫn tới PH02.
 - Bỏ các nút tạm trên PH01 và GS01, cùng `footer` của `QueryScreen` (không màn nào còn dùng).
 
 ## Web quản trị

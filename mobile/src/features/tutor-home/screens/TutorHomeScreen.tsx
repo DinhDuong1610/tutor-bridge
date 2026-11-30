@@ -18,11 +18,13 @@ type Props = {
   onSecurity: () => void;
   /** Temporary way in to COM01 until the tab bar exists (#205), as on PH01. */
   onNotifications: () => void;
+  /** Temporary way in to GS05 until #205 adds the tab bar (Đính, #72). */
+  onOffers: () => void;
   /** For tests; the screen uses the device clock otherwise. */
   now?: () => Date;
 };
 
-export function TutorHomeScreen({ onOpen, onSecurity, onNotifications, now = () => new Date() }: Props) {
+export function TutorHomeScreen({ onOpen, onSecurity, onNotifications, onOffers, now = () => new Date() }: Props) {
   const home = useTutorHome();
   return (
     <QueryScreen
@@ -30,6 +32,7 @@ export function TutorHomeScreen({ onOpen, onSecurity, onNotifications, now = () 
       query={home}
       footer={
         <View style={styles.footer}>
+          <Button variant="secondary" title="Đề nghị nhận lớp" onPress={onOffers} />
           <Button variant="secondary" title="Thông báo" onPress={onNotifications} />
           <Button variant="secondary" title="Bảo mật" onPress={onSecurity} />
         </View>

@@ -12,6 +12,7 @@ export default function TutorHomeRoute() {
       onOpen={(target) => router.push(ROUTES[target])}
       onSecurity={() => router.push("/tutor/security")}
       onNotifications={() => router.push("/tutor/notifications")}
+      onOffers={() => router.push("/tutor/offers")}
     />
   );
 }

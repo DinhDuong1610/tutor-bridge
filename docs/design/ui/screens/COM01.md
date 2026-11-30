@@ -3,7 +3,7 @@
 - **Trạng thái thiết kế:** Đã duyệt v2 "Xưởng hình giấy" (Đính, 29/11/2026, #278); trước đó: Đã duyệt v1 (Đính, 10/11/2026); khung TBD chưa duyệt
 - **Version Figma:** `Lát 1 v1 2026-11-10` (named version lưu tay trong Figma)
 - **Node:** section [38:475](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=38-475)
-- **Node v2 "Xưởng hình giấy":** [89:773](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=89-773), [89:837](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=89-837); version Figma v2: TBD (chờ Đính lưu named version, #278)
+- **Node v2 "Xưởng hình giấy":** [89:773](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=89-773), [89:837](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=89-837); version Figma v2: `Lát 1 v2 2026-11-29` (tên Đính chốt ngày 01/12/2026, #278)
 - **Kênh:** Android
 - **Route (đề xuất, Issue giao diện được chỉnh nếu xung đột router):** `/parent/notifications`, `/tutor/notifications`
 - **Issue giao diện:** #74
@@ -11,6 +11,12 @@
 - **API:** `listOwnNotifications`, `markNotificationRead`
 
 ## Ảnh
+
+Thiết kế hiện hành: v2 "Xưởng hình giấy" (`Lát 1 v2 2026-11-29`), mỗi ảnh là một frame theo thứ tự node v2 ở trên.
+
+![COM01 v2](img/COM01-v2.png) ![COM01 v2, frame 2](img/COM01-v2-2.png)
+
+Ảnh của thiết kế trước v2:
 
 ![COM01 v1](img/COM01-v1.png)
 

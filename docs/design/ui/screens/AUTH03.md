@@ -3,7 +3,7 @@
 - **Trạng thái thiết kế:** Đã duyệt v2 "Xưởng hình giấy" (Đính, 29/11/2026, #278); trước đó: Đã duyệt v1 (Đính, 10/11/2026)
 - **Version Figma:** `Lát 1 v1 2026-11-10` (named version lưu tay trong Figma)
 - **Node:** section [12:691](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=12-691)
-- **Node v2 "Xưởng hình giấy":** [90:991](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=90-991); version Figma v2: TBD (chờ Đính lưu named version, #278)
+- **Node v2 "Xưởng hình giấy":** [90:991](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=90-991); version Figma v2: `Lát 1 v2 2026-11-29` (tên Đính chốt ngày 01/12/2026, #278)
 - **Kênh:** Android
 - **Route (đề xuất, Issue giao diện được chỉnh nếu xung đột router):** `/sign-in`
 - **Issue giao diện:** TB-10
@@ -11,6 +11,12 @@
 - **API:** `loginAccount`
 
 ## Ảnh
+
+Thiết kế hiện hành: v2 "Xưởng hình giấy" (`Lát 1 v2 2026-11-29`), mỗi ảnh là một frame theo thứ tự node v2 ở trên.
+
+![AUTH03 v2](img/AUTH03-v2.png)
+
+Ảnh của thiết kế trước v2:
 
 ![AUTH03 v1](img/AUTH03-v1.png)
 

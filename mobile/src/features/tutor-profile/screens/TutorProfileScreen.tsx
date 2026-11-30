@@ -10,7 +10,9 @@ import { Button } from "@/shared/ui/Button";
 import { CommandStatus } from "@/shared/ui/CommandStatus";
 import { Icon } from "@/shared/ui/Icon";
 import { Notice } from "@/shared/ui/Notice";
+import { PaperCard } from "@/shared/ui/PaperCard";
 import { QueryScreen } from "@/shared/ui/QueryScreen";
+import { SectionHeader } from "@/shared/ui/SectionHeader";
 import { StatusLabel } from "@/shared/ui/StatusLabel";
 import { StickyActionBar } from "@/shared/ui/StickyActionBar";
 import { colors, radius, spacing, typography } from "@/shared/ui/theme";
@@ -146,9 +148,7 @@ function ProfileForm({
         ) : null}
         {mode.editingPublic ? (
           <>
-            <Text accessibilityRole="header" style={styles.heading}>
-              Bản đang sửa
-            </Text>
+            <SectionHeader title="Bản đang sửa" />
             <Notice
               tone="warning"
               message="Bạn đang sửa phần chuyên môn. Sau khi gửi lại, phần này phải được xác minh lại; nhãn xác minh cũ không dùng cho nội dung mới."
@@ -157,8 +157,10 @@ function ProfileForm({
         ) : null}
         {mode.verdict ? <Notice tone={mode.verdict.tone} message={mode.verdict.message} /> : null}
         {mode.label ? <StatusRow {...mode.label} /> : null}
-        <Subject />
-        <ProfileFields control={form.control} />
+        <PaperCard>
+          <Subject />
+          <ProfileFields control={form.control} />
+        </PaperCard>
       </ScrollView>
       <StickyActionBar>
         {stale ? (
@@ -239,7 +241,7 @@ const price = (profile: TutorProfile) => `Học phí ${formatThousands(profile.r
 /** Frame "Đã duyệt, đang sửa": the approved version parents see, above the form. */
 function PublicVersion({ profile, scope }: { profile: TutorProfile; scope: string | null }) {
   return (
-    <View style={styles.card}>
+    <PaperCard style={styles.card}>
       <Text accessibilityRole="header" style={styles.heading}>{`Bản đang công khai (phiên bản ${profile.version})`}</Text>
       {scope ? (
         <View style={styles.verified}>
@@ -251,7 +253,7 @@ function PublicVersion({ profile, scope }: { profile: TutorProfile; scope: strin
         {profile.description}
       </Text>
       <Text style={styles.muted}>{`Kinh nghiệm ${profile.experienceMonths} tháng (tự khai). ${price(profile)}`}</Text>
-    </View>
+    </PaperCard>
   );
 }
 
@@ -266,12 +268,14 @@ function WaitingProfile({ profile, stillPublic }: { profile: TutorProfile; still
             "Hồ sơ đã gửi. Bản đã gửi được giữ nguyên để người xác minh xem. Phụ huynh vẫn thấy bản hồ sơ đã duyệt trước của bạn."
           : "Hồ sơ đã gửi. Bản đã gửi được giữ nguyên để người xác minh xem. Phụ huynh chưa thấy hồ sơ cho tới khi được xác minh."}
       </Text>
-      <Subject />
-      <View style={styles.group}>
-        <Text style={styles.label}>Mô tả cách dạy</Text>
-        <Text style={styles.body}>{profile.description}</Text>
-      </View>
-      <Text style={styles.muted}>{`Kinh nghiệm ${profile.experienceMonths} tháng. ${price(profile)}`}</Text>
+      <PaperCard>
+        <Subject />
+        <View style={styles.group}>
+          <Text style={styles.label}>Mô tả cách dạy</Text>
+          <Text style={styles.body}>{profile.description}</Text>
+        </View>
+        <Text style={styles.muted}>{`Kinh nghiệm ${profile.experienceMonths} tháng. ${price(profile)}`}</Text>
+      </PaperCard>
     </ScrollView>
   );
 }
@@ -283,8 +287,19 @@ const styles = StyleSheet.create({
   readOnly: { gap: spacing.md, paddingBottom: spacing.md },
   group: { gap: spacing.xs },
   statusRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm },
-  card: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.surface },
-  verified: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  card: { gap: spacing.sm },
+  // v2 verified pill (Figma 166:3172, #278): icon and words on successSurface (success 5.79:1 on it).
+  verified: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    flexShrink: 1,
+    gap: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs / 2,
+    borderRadius: radius.full,
+    backgroundColor: colors.successSurface,
+  },
   verifiedText: { ...typography.label, color: colors.success, flexShrink: 1 },
   heading: { ...typography.heading, color: colors.text },
   label: { ...typography.label, color: colors.text },

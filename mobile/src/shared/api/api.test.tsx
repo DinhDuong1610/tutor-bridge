@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { createClient } from "./client";
 import { useCommand } from "./command";
 import { ApiError, UnknownOutcomeError, call, callWithEtag } from "./errors";
-import { createQueryClient, shouldRetryRead } from "./queryClient";
+import { createQueryClient, shouldRetryRead, watchSessionEnd } from "./queryClient";
 import { json, mockApi, problem } from "../test/mockApi";
 
 const PROBLEM = {
@@ -324,6 +324,30 @@ describe("useCommand with a command status lookup (TX16, #75)", () => {
     await waitFor(() => expect(result.current.state).toBe("confirmed"));
     expect(lookups).toBe(2);
     expect(new Set(send.mock.calls.map((args) => args[1])).size).toBe(1);
+  });
+
+  it("a lookup that answers 401 ends the session instead of showing an unknown outcome", async () => {
+    server = mockApi({ "GET /operations": () => problem(401, "AUTHENTICATION_REQUIRED", "Phiên đăng nhập đã hết.") });
+    const queryClient = createQueryClient();
+    const defaults = queryClient.getDefaultOptions();
+    queryClient.setDefaultOptions({ ...defaults, mutations: { ...defaults.mutations, gcTime: Infinity } });
+    const onEnd = jest.fn();
+    const stop = watchSessionEnd(queryClient, onEnd);
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+    const send = jest.fn().mockRejectedValueOnce(new UnknownOutcomeError());
+    const { result } = await renderHook(
+      () => useCommand<{ name: string }, { id: string }>(send, { commandType: "CREATE_STUDENT" }),
+      { wrapper },
+    );
+
+    await act(() => result.current.submit({ name: "Minh" }));
+    await waitFor(() => expect(result.current.state).toBe("failed"));
+    expect(result.current.error?.kind).toBe("session-expired");
+    expect(onEnd).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledTimes(1);
+    stop();
   });
 
   it("takes the command type from the input when one hook sends two commands", async () => {

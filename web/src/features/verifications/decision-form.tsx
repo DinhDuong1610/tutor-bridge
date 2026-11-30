@@ -44,16 +44,18 @@ export function DecisionForm({ verificationId, profileVersionId, etag, scope, ac
   // The ETag the last decision was sent against: a refusal about it locks the form until the reload brings
   // another one. A reload that fails leaves the same ETag on screen, so the form stays locked.
   const [sentEtag, setSentEtag] = useState<string | null>(null);
+  // The result of the last submit: a retry resends that input even if the radio changed meanwhile, so the
+  // recorded line names what was sent, not what the form shows now (Codex, #291).
+  const [sentResult, setSentResult] = useState<DecisionForm["result"] | null>(null);
   const failed = command.state === "failed" && command.result?.state === "failed" ? command.result : null;
   const refused = failed && (failed.kind === "stale" || failed.code === "VERIFICATION_SUPERSEDED") ? failed : null;
   const locked = refused !== null && sentEtag === etag;
   const result = useWatch({ control: form.control, name: "result" });
 
-  if (command.state === "confirmed" && command.result?.state === "confirmed") {
-    const values = form.getValues();
+  if (command.state === "confirmed" && command.result?.state === "confirmed" && sentResult !== null) {
     return (
       <div className="flex flex-col gap-4">
-        <Notice tone="success" message={recordedLine(values.result, command.result.data.scope)} />
+        <Notice tone="success" message={recordedLine(sentResult, command.result.data.scope)} />
         <Link href="/admin/verifications" className="self-start rounded-md border px-4 py-2 font-medium text-primary">
           Về hàng chờ
         </Link>
@@ -66,6 +68,7 @@ export function DecisionForm({ verificationId, profileVersionId, etag, scope, ac
       noValidate
       onSubmit={form.handleSubmit((values) => {
         setSentEtag(etag);
+        setSentResult(values.result);
         command.submit({ ...values, verificationId, profileVersionId, etag });
       })}
       className="flex flex-col gap-4 rounded-lg border bg-background p-4"

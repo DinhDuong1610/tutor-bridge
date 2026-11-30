@@ -58,13 +58,13 @@ describe("CL01 Danh sách lớp của con", () => {
 
   async function renderList() {
     const handlers = { onAddStudent: jest.fn(), onManageStudents: jest.fn(), onOpenClass: jest.fn() };
-    await renderScreen(
+    const { queryClient } = await renderScreen(
       <SelectedStudentProvider>
         <ClassListScreen {...handlers} />
       </SelectedStudentProvider>,
       { session: fakeSession("PARENT") },
     );
-    return handlers;
+    return { ...handlers, queryClient };
   }
 
   it("lists the child's classes from listClasses and the tutor's name, never listSessions per class", async () => {
@@ -192,6 +192,28 @@ describe("CL01 Danh sách lớp của con", () => {
 
     expect(await screen.findByText("Bạn không còn quyền xem nội dung này.")).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "Xem lớp" })).toBeNull();
+  });
+
+  it("INV-06 a refresh that answers 403 drops the cards loaded before (Codex, #295)", async () => {
+    let reads = 0;
+    server = mockApi({
+      "GET /students": () => page([MINH]),
+      "GET /me/classes": () => {
+        reads += 1;
+        return reads === 1 ? page([{ class: ACTIVE, nextSession: NEXT }]) : problem(403, "ACCESS_UNAVAILABLE", "Bạn không có quyền.");
+      },
+      "GET /tutors/{tutorId}/public-profile": tutors,
+    });
+    const { queryClient } = await renderList();
+    expect(await screen.findByText("Toán 8 với Nguyễn Thị Lan")).toBeOnTheScreen();
+
+    await act(async () => queryClient.invalidateQueries({ queryKey: ["classes", "list"] }));
+
+    expect(await screen.findByText("Bạn không còn quyền xem nội dung này.")).toBeOnTheScreen();
+    expect(screen.queryByText("Toán 8 với Nguyễn Thị Lan")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Xem lớp" })).toBeNull();
+    // The child switcher stays, as on a first read that fails.
+    expect(screen.getByRole("button", { name: "Đổi con. Đang xem Minh An, lớp 8" })).toBeOnTheScreen();
   });
 
   it("without a child, leads to PH02 with PH01's reminder and reads no class", async () => {

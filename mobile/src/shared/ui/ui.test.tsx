@@ -5,12 +5,16 @@ import { StyleSheet, Text } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ApiError, UnknownOutcomeError } from "@/shared/api/errors";
 import { Button, buttonStyle } from "./Button";
+import { BrandMark } from "./BrandMark";
 import { CommandStatus } from "./CommandStatus";
 import { CycleStrip } from "./CycleStrip";
+import { LinkButton } from "./LinkButton";
 import { SessionCard } from "./SessionCard";
 import { QueryScreen } from "./QueryScreen";
+import { SectionHeader } from "./SectionHeader";
 import { NavigationBar, type NavigationTab } from "./NavigationBar";
 import { Notice } from "./Notice";
+import { PaperCard } from "./PaperCard";
 import { StatusLabel } from "./StatusLabel";
 import { StickyActionBar } from "./StickyActionBar";
 import { TextField } from "./TextField";
@@ -487,5 +491,40 @@ describe("SessionCard (v2 SessionTicketCard 87:18, #278)", () => {
     expect(screen.getByText("T5", { includeHiddenElements: true })).toHaveStyle({ backgroundColor: colors.divider, color: colors.text });
     expect(screen.getByText("18:00–19:30", { includeHiddenElements: true })).toHaveStyle({ textDecorationLine: "line-through" });
     expect(screen.getByText("Đã hủy", { includeHiddenElements: true })).toBeTruthy();
+  });
+});
+
+describe("v2 paper pieces of the account screens (#278)", () => {
+  it("draws a link as a 48 point button in primary, keeping the approved words", async () => {
+    const onPress = jest.fn();
+    await render(<LinkButton title="Quên mật khẩu?" align="end" onPress={onPress} />);
+    const link = screen.getByRole("button", { name: "Quên mật khẩu?" });
+
+    expect(StyleSheet.flatten(link.props.style)).toMatchObject({ minHeight: 48, minWidth: 48, alignSelf: "flex-end" });
+    expect(screen.getByText("Quên mật khẩu?")).toHaveStyle({ color: colors.primary });
+    await fireEvent.press(link);
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads a section heading in sentence case and hides its number from screen readers", async () => {
+    await render(<SectionHeader index="01" title="Thiết bị đang đăng nhập" meta="1 học sinh" />);
+
+    expect(screen.getByRole("header", { name: "Thiết bị đang đăng nhập" })).toBeOnTheScreen();
+    expect(screen.queryByText("01")).toBeNull();
+    expect(screen.getByText("01", { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText("1 học sinh")).toBeOnTheScreen();
+  });
+
+  it("puts content on a white paper card and the brand name beside its mark", async () => {
+    await render(
+      <PaperCard>
+        <BrandMark />
+      </PaperCard>,
+    );
+
+    expect(screen.getByText("TutorBridge")).toBeOnTheScreen();
+    let card = screen.getByText("TutorBridge").parent;
+    while (card && !StyleSheet.flatten(card.props.style)?.boxShadow) card = card.parent;
+    expect(StyleSheet.flatten(card?.props.style)).toMatchObject({ backgroundColor: colors.card, boxShadow: shadows.paper });
   });
 });

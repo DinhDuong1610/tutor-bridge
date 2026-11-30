@@ -1,8 +1,9 @@
 # AUTH01 Đăng ký và chọn vai trò
 
-- **Trạng thái thiết kế:** Đã duyệt v1 (Đính, 10/11/2026)
+- **Trạng thái thiết kế:** Đã duyệt v2 "Xưởng hình giấy" (Đính, 29/11/2026, #278); trước đó: Đã duyệt v1 (Đính, 10/11/2026)
 - **Version Figma:** `Lát 1 v1 2026-11-10` (named version lưu tay trong Figma)
 - **Node:** section [9:330](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=9-330)
+- **Node v2 "Xưởng hình giấy":** [90:901](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=90-901); version Figma v2: TBD (chờ Đính lưu named version, #278)
 - **Kênh:** Android
 - **Route (đề xuất, Issue giao diện được chỉnh nếu xung đột router):** `/sign-up` (nhóm `(auth)`)
 - **Issue giao diện:** TB-10
@@ -66,3 +67,7 @@ Nguyên văn trong Figma; câu chung lấy từ [04](../04-trang-thai-cau-chu.md
 ## Khác so với đặc tả và câu hỏi còn mở
 
 - Đính chốt 18/11/2026 (#179): khung "Đã tạo" hiện câu của máy chủ "Nếu email hợp lệ, chúng tôi đã gửi liên kết xác minh. Vui lòng kiểm tra hộp thư.", thay cho "Đã gửi email xác minh tới địa chỉ bạn vừa nhập." Lý do: email đã có tài khoản thì máy chủ không gửi gì (AC-UC01-01). Câu khẳng định vì vậy sẽ sai, và còn lộ việc email đó đã có tài khoản. Khung không có câu nào khác ngoài bảng ở trên.
+- Áp dụng v2 "Xưởng hình giấy" (#278, PR 2a), chỉ đổi phần nhìn: dải đầu có logo, form trên tờ giấy trắng, nút có mép giấy, liên kết chữ cam. Huy giao agent chọn ngày 30/11/2026, Đính rà trong PR: **giữ nguyên câu chữ đã duyệt** (tiêu đề, nhãn, nút, thông báo), không lấy câu mới của frame v2, vì tiêu đề là tên màn mà trình đọc màn hình đọc lên, và một số câu v2 sai nghiệp vụ hoặc cần chức năng chưa có. Nút điều hướng phụ thành liên kết chữ (`LinkButton`), tên trợ năng giữ nguyên.
+- Bỏ ảnh minh họa trên thẻ vai trò (`PC / Avatar`): ảnh người không mang thông tin, và BR07 không cho ảnh thật. Thẻ vai trò giữ câu mô tả đã duyệt.
+- Bỏ dòng độ mạnh mật khẩu "Độ mạnh tốt · Nên gồm cụm từ dễ nhớ.": app chưa đo độ mạnh; gợi ý giữ "15–128 ký tự.".
+- Ô đồng ý điều khoản khi chọn màu `primary`, không xanh lá như Figma: `success` chỉ dùng cho trạng thái (02).

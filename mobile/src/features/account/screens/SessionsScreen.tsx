@@ -9,8 +9,10 @@ import { useSession } from "@/shared/session/SessionProvider";
 import { Button } from "@/shared/ui/Button";
 import { CommandStatus } from "@/shared/ui/CommandStatus";
 import { Notice } from "@/shared/ui/Notice";
+import { PaperCard } from "@/shared/ui/PaperCard";
 import { QueryScreen } from "@/shared/ui/QueryScreen";
-import { colors, radius, spacing, typography } from "@/shared/ui/theme";
+import { SectionHeader } from "@/shared/ui/SectionHeader";
+import { colors, radius, shadows, spacing, typography } from "@/shared/ui/theme";
 import { OWN_SESSIONS_KEY, useLogout, useOwnSessions, useRevokeSession } from "../api";
 
 type SessionMetadata = components["schemas"]["SessionMetadata"];
@@ -23,9 +25,9 @@ export function SessionsScreen({ onChangePassword }: { onChangePassword: () => v
     <QueryScreen title="Bảo mật và phiên" query={sessions}>
       {(data) => (
         <ScrollView contentContainerStyle={styles.list}>
-          <Text accessibilityRole="header" style={styles.section}>
-            Thiết bị đang đăng nhập
-          </Text>
+          {/* v2 ruled heading (Figma 166:3029), without its "01": these sections are not a sequence (08-chong-ai-slop.md).
+              "2 phiên" is left out: the list is paged, so the app does not know the total. */}
+          <SectionHeader title="Thiết bị đang đăng nhập" />
           {data.pages.every((page) => page.items.length === 0) ? (
             <Notice tone="info" message="Không có phiên đăng nhập nào." />
           ) : null}
@@ -40,12 +42,12 @@ export function SessionsScreen({ onChangePassword }: { onChangePassword: () => v
               onPress={() => void sessions.fetchNextPage()}
             />
           ) : null}
-          <Text accessibilityRole="header" style={styles.section}>
-            Mật khẩu
-          </Text>
-          {/* Đính 13/11/2026 (#143): every device, this one too (UC01, AC-UC01-03). */}
-          <Text style={styles.note}>Sau khi đổi, mọi thiết bị, kể cả máy này, sẽ bị đăng xuất.</Text>
-          <Button variant="secondary" title="Đổi mật khẩu" onPress={onChangePassword} />
+          <SectionHeader title="Mật khẩu" />
+          <PaperCard>
+            {/* Đính 13/11/2026 (#143): every device, this one too (UC01, AC-UC01-03). */}
+            <Text style={styles.note}>Sau khi đổi, mọi thiết bị, kể cả máy này, sẽ bị đăng xuất.</Text>
+            <Button variant="secondary" title="Đổi mật khẩu" onPress={onChangePassword} />
+          </PaperCard>
         </ScrollView>
       )}
     </QueryScreen>
@@ -80,7 +82,7 @@ function CurrentSession({ session }: { session: SessionMetadata }) {
 
   return (
     <View style={styles.card} accessibilityLabel={`${deviceName(session)}, thiết bị này`}>
-      <Text style={styles.badge}>Thiết bị này</Text>
+      <Text style={[styles.badge, styles.badgeCurrent]}>Thiết bị này</Text>
       <Details session={session} />
       <CommandStatus command={logout} confirmedMessage="Đã đăng xuất." />
       {logout.state === "unknown" ? (
@@ -117,7 +119,7 @@ function OtherSession({ session }: { session: SessionMetadata }) {
 
   return (
     <View style={styles.card} accessibilityLabel={deviceName(session)}>
-      {session.revoked ? <Text style={styles.badge}>Đã thu hồi</Text> : null}
+      {session.revoked ? <Text style={[styles.badge, styles.badgeRevoked]}>Đã thu hồi</Text> : null}
       <Details session={session} />
       <CommandStatus command={{ ...revoke, retry: retryRevoke }} confirmedMessage={`Đã đăng xuất ${deviceName(session)}.`} />
       {session.revoked || revoke.state === "confirmed" ? null : confirming ? (
@@ -145,11 +147,23 @@ function OtherSession({ session }: { session: SessionMetadata }) {
 
 const styles = StyleSheet.create({
   list: { gap: spacing.md, paddingBottom: spacing.lg },
-  card: { gap: spacing.xs, padding: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, backgroundColor: colors.surface },
+  // A paper card per device (v2 `DeviceSheet`, Figma 166:3035), so each keeps its own actions and outcome.
+  card: {
+    gap: spacing.xs,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.divider,
+    borderRadius: radius.lg,
+    backgroundColor: colors.card,
+    boxShadow: shadows.paper,
+  },
   actions: { gap: spacing.sm },
-  section: { ...typography.label, color: colors.text },
   note: { ...typography.body, color: colors.text },
-  badge: { ...typography.label, color: colors.text },
-  device: { ...typography.body, color: colors.text },
+  // A pill with words, not colour alone (v2 "Thiết bị này", Figma 166:3044).
+  badge: { ...typography.badge, alignSelf: "flex-start", paddingHorizontal: spacing.sm, paddingVertical: spacing.xs / 2, borderRadius: radius.full, overflow: "hidden" },
+  // success on successSurface: 5.79:1; textMuted on surface: 5.44:1.
+  badgeCurrent: { color: colors.success, backgroundColor: colors.successSurface },
+  badgeRevoked: { color: colors.textMuted, backgroundColor: colors.surface },
+  device: { ...typography.bodyStrong, color: colors.text },
   muted: { ...typography.caption, color: colors.textMuted },
 });

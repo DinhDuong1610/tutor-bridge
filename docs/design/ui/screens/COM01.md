@@ -65,4 +65,4 @@ Nguyên văn trong Figma; câu chung lấy từ [04](../04-trang-thai-cau-chu.md
 - Câu Figma không có, Đính chốt ngày 28/11/2026 (#74):
   - gia sư nhận `OFFER_EXPIRED`: "Một đề nghị nhận lớp đã hết hạn" (phụ huynh vẫn dùng câu Figma "Một đề nghị của bạn đã hết hạn");
   - `eventType` app chưa biết: "Bạn có thông báo mới". Vẫn hiện và vẫn đánh dấu đã đọc được, không ẩn.
-- Mở thông báo (29/11/2026): thông báo của lớp (`targetType` `CLASS`) đánh dấu đã đọc, máy chủ xác nhận xong thì mở CL01; thông báo đã đọc thì mở CL01 luôn. Đánh dấu bị từ chối hoặc chưa rõ kết quả thì ở lại hộp thư, như trước. Thông báo của đề nghị (`OFFER`) chỉ đánh dấu đã đọc cho tới khi PH09 (#72 PR 2) và GS05 có màn đọc một đề nghị.
+- Mở thông báo (29/11/2026): thông báo của lớp (`targetType` `CLASS`) đánh dấu đã đọc, máy chủ xác nhận xong thì mở CL01; thông báo đã đọc thì mở CL01 luôn. Đánh dấu bị từ chối hoặc chưa rõ kết quả thì ở lại hộp thư, như trước. Thông báo của đề nghị (`OFFER`, `targetId` là mã đề nghị) phía phụ huynh mở PH09 theo cùng cách, từ 30/11/2026 khi PH09 đã có (#277). Phía gia sư chỉ đánh dấu đã đọc cho tới khi GS05 có màn đọc một đề nghị.

@@ -28,6 +28,28 @@ export function useNotifications() {
 }
 
 /**
+ * The newest unread notifications, at most `enough`, for "Thông báo mới" and the tab badge (#14 Q2, #205). The
+ * contract has no unread filter or count, so the shared inbox reads its next pages, in order and one at a time,
+ * until it holds `enough` unread ones or the cursor ends (Codex review of #297): a page of read ones never
+ * hides an unread one behind it. COM01 shows the same pages.
+ *
+ * Undefined while that is not known yet, and whenever the current read failed, even with older pages cached
+ * (INV-06 after a 403): nothing shows rather than a part or an old state.
+ */
+export function useUnreadNotifications(enough: number): Notification[] | undefined {
+  const inbox = useNotifications();
+  const { data, isError, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = inbox;
+  const unread = (data?.pages ?? []).flatMap((page) => page.items).filter((notification) => !notification.read);
+  const needMore = data !== undefined && !isError && unread.length < enough && hasNextPage;
+  useEffect(() => {
+    // A page that failed stops the reading, as listOffers (Codex, #277): no retry loop outside the read's backoff.
+    if (needMore && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage();
+  }, [needMore, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
+  if (data === undefined || isError || isFetchNextPageError || needMore) return undefined;
+  return unread.slice(0, enough);
+}
+
+/**
  * markNotificationRead. The notification id travels in the input, so a retry after an unknown
  * outcome resends the same key for the same notification (INV-20). The list shows "Đã đọc" only
  * from the notification the server returns, never before it confirms (FR-37).

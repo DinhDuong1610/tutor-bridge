@@ -38,8 +38,10 @@ export function HomeNeeds({ student, onCreateNeed, onContinueNeed, onOpenOffer, 
   const calendar = useStudentCalendar(student.id);
   const freeTime = knownFreeTime(calendar);
   // listOffers has no child filter (#70 Q1): the child's offers are those of the child's needs. A failed read of
-  // the offers leaves their cards out, as the counts of PH03; PH09 shows the offers and their errors.
-  const offers = useParentOffers().offers ?? [];
+  // the offers, even after an earlier one loaded, leaves their cards out (Đính, #14 review; INV-06 after a 403);
+  // PH09 shows the offers and their errors.
+  const offersRead = useParentOffers();
+  const offers = offersRead.isError ? [] : (offersRead.offers ?? []);
   const needIds = new Set((needs.data?.pages ?? []).flatMap((page) => page.items.map((need) => need.id)));
   const waiting = offers
     .filter((offer) => offer.state === "PENDING" && needIds.has(offer.needId))

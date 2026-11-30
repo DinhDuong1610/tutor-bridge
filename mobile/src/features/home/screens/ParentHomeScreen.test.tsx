@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, within } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { SelectedStudentProvider } from "@/features/students/selection";
 import { json, mockApi, problem } from "@/shared/test/mockApi";
@@ -406,6 +406,66 @@ describe("PH01 Trang chủ phụ huynh", () => {
 
       await act(async () => fireEvent.press(screen.getByRole("button", { name: "Xem tất cả thông báo" })));
       expect(onNotifications).toHaveBeenCalledTimes(1);
+    });
+
+    it("reads the next inbox page when the first holds fewer than three unread (Codex, #297)", async () => {
+      const readPage = Array.from({ length: 3 }, (_, i) => note(10 + i, "CLASS_CREATED", "2026-11-18T02:15:00Z", true));
+      server = serve({
+        "GET /students": () => page([MINH]),
+        "GET /me/notifications": (request) =>
+          new URL(request.url).searchParams.get("cursor") === "n2"
+            ? page([note(20, "OFFER_EXPIRED", "2026-11-15T11:00:00Z")])
+            : json(200, { items: readPage, nextCursor: "n2" }),
+      });
+      await renderHome();
+
+      expect(await screen.findByText("Một đề nghị của bạn đã hết hạn")).toBeOnTheScreen();
+      expect(screen.getAllByText(/^Chưa đọc, /)).toHaveLength(1);
+      const reads = server.requests.map((r) => new URL(r.url)).filter((url) => url.pathname.endsWith("/me/notifications"));
+      expect(reads.map((url) => url.searchParams.get("cursor"))).toEqual([null, "n2"]);
+    });
+
+    it("stops reading the inbox once three unread ones are found", async () => {
+      server = serve({
+        "GET /students": () => page([MINH]),
+        "GET /me/notifications": () =>
+          json(200, {
+            items: [note(1, "CLASS_CREATED", "2026-11-18T02:15:00Z"), note(2, "CLASS_CREATED", "2026-11-17T02:15:00Z"), note(3, "CLASS_CREATED", "2026-11-16T02:15:00Z")],
+            nextCursor: "n2",
+          }),
+      });
+      await renderHome();
+
+      expect(await screen.findAllByText(/^Chưa đọc, /)).toHaveLength(3);
+      expect(server.requests.filter((r) => r.url.includes("/me/notifications"))).toHaveLength(1);
+    });
+
+    it("INV-06 a refresh answering 403 drops the offers and notifications loaded before (Codex, #297)", async () => {
+      const reads = { offers: 0, notifications: 0 };
+      const refusedAfterFirst = (key: keyof typeof reads, body: () => Response) => () => {
+        reads[key] += 1;
+        return reads[key] === 1 ? body() : problem(403, "ACCESS_UNAVAILABLE", "Bạn không có quyền.");
+      };
+      server = serve({
+        "GET /students": () => page([MINH]),
+        "GET /students/{studentId}/needs": () => page([need("CONFIRMED", COMPLETE)]),
+        "GET /me/offers": refusedAfterFirst("offers", () => page([anOffer(NEED_ID, LAN)])),
+        "GET /me/notifications": refusedAfterFirst("notifications", () => page([note(1, "CLASS_CREATED", "2026-11-17T14:02:00Z")])),
+        "GET /tutors/{tutorId}/public-profile": lan,
+      });
+      const { queryClient } = await renderHome(new Date("2026-11-18T03:00:00Z"));
+      expect(await screen.findByText("Đề nghị gửi Nguyễn Thị Lan")).toBeOnTheScreen();
+      expect(await screen.findByText("Lớp học đã được chốt")).toBeOnTheScreen();
+
+      await act(async () => {
+        await queryClient.invalidateQueries({ queryKey: ["offers"] });
+        await queryClient.invalidateQueries({ queryKey: ["notifications"] });
+      });
+
+      await waitFor(() => expect(screen.queryByText("Đề nghị gửi Nguyễn Thị Lan")).toBeNull());
+      expect(screen.queryByText("Lớp học đã được chốt")).toBeNull();
+      expect(screen.queryByText("Thông báo mới")).toBeNull();
+      expect(reads).toEqual({ offers: 2, notifications: 2 });
     });
 
     it("a failed read of offers or notifications leaves those cards out; the rest of the home stays", async () => {

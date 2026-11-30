@@ -54,7 +54,8 @@ function failedReceipt(errorCode: string | null): ApiError {
  *   the command twice (INV-20), so the screen gets the first result as if nothing had been lost.
  * - FAILED: a known failure with the stored code; the next submit uses a new key.
  * - PROCESSING, not found (404 OPERATION_NOT_FOUND: never committed, or still running) or a lookup that
- *   fails itself: the outcome stays unknown, with "Thử lại" on the same key as before.
+ *   fails itself: the outcome stays unknown, with "Thử lại" on the same key as before. A lookup that answers
+ *   401 is passed on, so the session ends as for any other request.
  */
 async function resolveUnknown<TResult>(
   unknown: UnknownOutcomeError,
@@ -65,7 +66,10 @@ async function resolveUnknown<TResult>(
   let status;
   try {
     status = await call(api.GET("/operations", { params: { query: { idempotencyKey, commandType } } }));
-  } catch {
+  } catch (error) {
+    // A 401 ends the session like any other answer (watchSessionEnd), instead of hiding as "Chưa rõ kết quả"
+    // with the old token kept (Codex, #289). Any other failed lookup leaves the outcome unknown.
+    if (error instanceof ApiError && error.kind === "session-expired") throw error;
     throw unknown;
   }
   if (status.state === "SUCCEEDED") return resend();

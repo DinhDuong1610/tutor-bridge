@@ -30,8 +30,14 @@ describe("COM01 Hộp thông báo", () => {
   let server: ReturnType<typeof mockApi>;
   afterEach(() => server.restore());
 
-  const renderInbox = (role: "PARENT" | "TUTOR" = "PARENT", onOpenClass?: (classId: string) => void) =>
-    renderScreen(<NotificationsScreen role={role} onOpenClass={onOpenClass} />, { session: fakeSession(role) });
+  const renderInbox = (
+    role: "PARENT" | "TUTOR" = "PARENT",
+    onOpenClass?: (classId: string) => void,
+    onOpenOffer?: (offerId: string) => void,
+  ) =>
+    renderScreen(<NotificationsScreen role={role} onOpenClass={onOpenClass} onOpenOffer={onOpenOffer} />, {
+      session: fakeSession(role),
+    });
 
   it("shows the parent's notifications newest first, with words for unread, not colour alone", async () => {
     server = mockApi({ "GET /me/notifications": () => page([REPLIED, CLASS, EXPIRED]) });
@@ -246,7 +252,7 @@ describe("COM01 Hộp thông báo", () => {
     expect(keys).toHaveLength(2);
     expect(keys[1]).not.toBe(keys[0]);
   });
-  describe("opening leads to the class (COM01: mark read, then CL01)", () => {
+  describe("opening leads to the class or the offer (COM01: mark read, then CL01 or PH09)", () => {
     const CLASS_READ = { ...CLASS, read: true };
 
     it("marks a class notification read, then opens its class once the server confirms", async () => {
@@ -307,23 +313,84 @@ describe("COM01 Hộp thông báo", () => {
 
       expect(onOpenClass).toHaveBeenCalledWith(CLASS.targetId);
       expect(posts(server)).toHaveLength(0);
-      // An offer has no screen to open yet (PH09, GS05): read, it is not a button.
+      // The tutor's offer has no screen to open yet (GS05): read, it is not a button.
       expect(screen.queryByRole("button", { name: /Một đề nghị nhận lớp đã hết hạn/ })).toBeNull();
     });
 
-    it("only marks an offer notification read: it opens nothing yet", async () => {
+    it("marks the parent's offer notification read, then opens the offer on PH09 once the server confirms", async () => {
       server = mockApi({
         "GET /me/notifications": () => page([REPLIED]),
         "POST /notifications/{notificationId}/read": () => markedRead(REPLIED),
       });
       const onOpenClass = jest.fn();
-      await renderInbox("PARENT", onOpenClass);
+      const onOpenOffer = jest.fn();
+      await renderInbox("PARENT", onOpenClass, onOpenOffer);
       await screen.findByText("Gia sư đã trả lời đề nghị của bạn");
 
       await press("Gia sư đã trả lời đề nghị của bạn, Chưa đọc, 09:15 18/11/2026");
 
-      expect(await screen.findByText("Đã đọc, 09:15 18/11/2026")).toBeOnTheScreen();
+      await waitFor(() => expect(onOpenOffer).toHaveBeenCalledWith(REPLIED.targetId));
+      expect(onOpenOffer).toHaveBeenCalledTimes(1);
       expect(onOpenClass).not.toHaveBeenCalled();
+      expect(posts(server)).toHaveLength(1);
+    });
+
+    it("after an unknown outcome, opens the parent's offer once when 'Thử lại' with the same key is confirmed", async () => {
+      let attempts = 0;
+      server = mockApi({
+        "GET /me/notifications": () => page([REPLIED]),
+        "POST /notifications/{notificationId}/read": () => {
+          attempts += 1;
+          return attempts === 1 ? Promise.reject(new TypeError("Network request failed")) : markedRead(REPLIED);
+        },
+      });
+      const onOpenOffer = jest.fn();
+      await renderInbox("PARENT", jest.fn(), onOpenOffer);
+      await screen.findByText("Gia sư đã trả lời đề nghị của bạn");
+
+      await press("Gia sư đã trả lời đề nghị của bạn, Chưa đọc, 09:15 18/11/2026");
+      await screen.findByText(/Chưa rõ kết quả/);
+      expect(onOpenOffer).not.toHaveBeenCalled();
+
+      await press("Thử lại");
+
+      await waitFor(() => expect(onOpenOffer).toHaveBeenCalledWith(REPLIED.targetId));
+      expect(onOpenOffer).toHaveBeenCalledTimes(1);
+      const keys = posts(server).map((r) => r.headers.get("Idempotency-Key"));
+      expect(keys).toHaveLength(2);
+      expect(keys[1]).toBe(keys[0]);
+    });
+
+    it("opens the parent's offer of a notification already read without sending anything", async () => {
+      server = mockApi({ "GET /me/notifications": () => page([EXPIRED]) });
+      const onOpenOffer = jest.fn();
+      await renderInbox("PARENT", jest.fn(), onOpenOffer);
+      await screen.findByText("Một đề nghị của bạn đã hết hạn");
+
+      await press("Một đề nghị của bạn đã hết hạn, Đã đọc, 18:00 15/11/2026");
+
+      expect(onOpenOffer).toHaveBeenCalledWith(EXPIRED.targetId);
+      expect(posts(server)).toHaveLength(0);
+    });
+
+    it("only marks the tutor's offer notification read: GS05 is not there yet", async () => {
+      const SENT = note("3e0f7c61-5d84-4dba-8d76-9a4c3f5e2b43", "OFFER_SENT", "2026-11-18T02:15:00Z");
+      server = mockApi({
+        "GET /me/notifications": () => page([SENT]),
+        "POST /notifications/{notificationId}/read": () => markedRead(SENT),
+      });
+      const onOpenClass = jest.fn();
+      const onOpenOffer = jest.fn();
+      await renderInbox("TUTOR", onOpenClass, onOpenOffer);
+      await screen.findByText("Bạn có đề nghị nhận lớp mới");
+
+      await press("Bạn có đề nghị nhận lớp mới, Chưa đọc, 09:15 18/11/2026");
+
+      expect(await screen.findByText("Đã đọc, 09:15 18/11/2026")).toBeOnTheScreen();
+      expect(onOpenOffer).not.toHaveBeenCalled();
+      expect(onOpenClass).not.toHaveBeenCalled();
+      // Read now, it leads nowhere, so it is no longer a button.
+      expect(screen.queryByRole("button", { name: /Bạn có đề nghị nhận lớp mới/ })).toBeNull();
     });
 
     it("stays on the inbox when the mark is refused or in doubt", async () => {

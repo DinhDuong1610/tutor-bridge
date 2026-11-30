@@ -22,12 +22,12 @@ beforeEach(() => {
 });
 
 describe("root layout fonts", () => {
-  it("loads the three approved Be Vietnam Pro families", async () => {
+  it("loads the five approved Be Vietnam Pro families", async () => {
     mockedUseFonts.mockReturnValue([true, null]);
     await renderRouter("./src/app", { initialUrl: "/" });
 
     expect(await screen.findByRole("header", { name: "Đăng nhập" })).toBeOnTheScreen();
-    expect(Object.keys(mockedUseFonts.mock.calls[0][0] as object)).toEqual([fonts.regular, fonts.medium, fonts.semiBold]);
+    expect(Object.keys(mockedUseFonts.mock.calls[0][0] as object)).toEqual([fonts.regular, fonts.medium, fonts.semiBold, fonts.bold, fonts.extraBold]);
   });
 
   it("shows nothing while the fonts are loading, so text does not jump", async () => {

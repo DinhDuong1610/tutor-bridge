@@ -1,5 +1,5 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text } from "react-native";
-import { colors, minTouchSize, radius, spacing, typography } from "./theme";
+import { colors, minTouchSize, radius, shadows, spacing, typography } from "./theme";
 
 type Props = {
   title: string;
@@ -10,12 +10,16 @@ type Props = {
   disabled?: boolean;
 };
 
+/** How far a tactile button sinks when pressed: the height of its paper edge (Figma 87:248). */
+const PRESS_DEPTH = { primary: 3, secondary: 2.5 } as const;
+
 /**
- * Figma `Button` (v1). A long label or 200% text wraps inside the button instead of overflowing
- * (`10-ra-soat-nen-08-11.md`, P1). A pressed primary button turns `primaryPressed`; a pressed secondary
- * button gets the `infoSurface` background (Đính, 21/11/2026, #188). Neither turns see-through. A disabled
- * or busy button of either kind is Figma `Button` State=Disabled (6:143, 6:148): `surface` background,
- * `border` edge, `textMuted` text, also not see-through (Đính, 22/11/2026, #95).
+ * Figma v2 `Tactile Buttons` (87:248, #278): a paper button with a 3 px edge underneath. Primary is
+ * `primary` with `onPrimary` text; secondary is `secondarySurface` with `text`. Pressed, the button
+ * sinks onto its edge (moves down by the edge height and loses the edge), and a primary button also
+ * turns `primaryPressed`. Neither turns see-through. A long label or 200% text wraps inside the button
+ * (`10-ra-soat-nen-08-11.md`, P1). A disabled or busy button is flat: `surface` background, `border`
+ * edge, `textMuted` text, no paper edge, also not see-through (Đính, 22/11/2026, #95).
  */
 export function Button({ title, onPress, variant = "primary", busy = false, disabled = false }: Props) {
   const inactive = busy || disabled;
@@ -37,17 +41,18 @@ export function Button({ title, onPress, variant = "primary", busy = false, disa
 
 function textColor(primary: boolean, inactive: boolean) {
   if (inactive) return colors.textMuted;
-  return primary ? colors.onPrimary : colors.primary;
+  return primary ? colors.onPrimary : colors.text;
 }
 
-/** The look of the button for a press state; exported so the pressed color can be tested. */
+/** The look of the button for a press state; exported so the pressed look can be tested. */
 export function buttonStyle(variant: "primary" | "secondary", pressed: boolean, inactive: boolean) {
   const primary = variant === "primary";
+  if (inactive) return [styles.base, styles.inactive];
   return [
     styles.base,
     primary ? styles.primary : styles.secondary,
-    pressed && (primary ? styles.primaryPressed : styles.secondaryPressed),
-    inactive && styles.inactive,
+    pressed && { transform: [{ translateY: PRESS_DEPTH[variant] }], boxShadow: "none" },
+    pressed && primary && styles.primaryPressed,
   ];
 }
 
@@ -56,18 +61,21 @@ const styles = StyleSheet.create({
     minHeight: minTouchSize,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    borderRadius: radius.sm,
+    // The paper edge sits below the button, so leave room for it in the layout.
+    marginBottom: PRESS_DEPTH.primary,
+    borderRadius: radius.md,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: spacing.sm,
   },
-  primary: { backgroundColor: colors.primary },
+  // onPrimary on primary: 5.37:1 (02-nen-thiet-ke.md, Mobile v2).
+  primary: { backgroundColor: colors.primary, boxShadow: shadows.tactilePrimary },
+  // onPrimary on primaryPressed: 7.29:1.
   primaryPressed: { backgroundColor: colors.primaryPressed },
-  secondary: { backgroundColor: colors.background, borderWidth: 1, borderColor: colors.primary },
-  // primary on infoSurface: 5.85:1 (02-nen-thiet-ke.md).
-  secondaryPressed: { backgroundColor: colors.infoSurface },
-  // textMuted on surface: 7.2:1; the border edge on surface: 3.5:1 (02-nen-thiet-ke.md asks 3:1 for edges).
+  // text on secondarySurface: 11.40:1.
+  secondary: { backgroundColor: colors.secondarySurface, boxShadow: shadows.tactileSecondary },
+  // textMuted on surface: 5.44:1; the border edge on surface: 3.53:1 (3:1 asked for edges).
   inactive: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  text: { ...typography.label, flexShrink: 1, textAlign: "center" },
+  text: { ...typography.bodyStrong, flexShrink: 1, textAlign: "center" },
 });

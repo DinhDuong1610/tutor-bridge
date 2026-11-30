@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
-import { colors, radius, spacing, typography } from "./theme";
+import { colors, radius, shadows, spacing, typography } from "./theme";
 
 /** How a session shows in its week, as `SessionCard` shows it (CL02). */
 export type CycleMark = "scheduled" | "past" | "cancelled";
@@ -32,14 +32,30 @@ function weekLabel(week: number, marks: readonly CycleMark[]): string {
   return [`Tuần ${week}, ${marks.length} buổi`, ...extra].join(", ");
 }
 
+/** A stamp of the board: a number on a mark, its size kept at 24 unless the text needs more. */
+function Stamp({ style, number, textStyle }: { style: object; number: number; textStyle: object }) {
+  return (
+    <View style={[styles.stamp, style]}>
+      <Text maxFontSizeMultiplier={1.3} style={[styles.stampText, textStyle]}>
+        {number}
+      </Text>
+    </View>
+  );
+}
+
 /**
- * Figma `CycleStrip` (`03-thanh-phan.md`): the 28 days of a cycle as `Tuần 1`–`Tuần 4`, one mark per session.
- * PH05 shows only how many sessions each week needs, as dashed rings; the times come with the offer (PH08), so
- * CL01 passes the class's sessions as `marks`: a solid dot for a session set, a muted dot once it is over, an
- * empty ring when cancelled (`03`: past and cancelled differ in shape). Each week is read out as
- * "Tuần 1, 2 buổi", not left to the marks.
+ * v2 `CycleStampBoard` (Figma 87:165, #278), the `CycleStrip` of `03-thanh-phan.md`: the 28 days of a
+ * cycle as `Tuần 1`–`Tuần 4` tiles on a paper card, one numbered stamp per session. PH05 shows only how
+ * many sessions each week needs, as dashed `accent` rings; the times come with the offer (PH08), so
+ * CL01 passes the class's sessions as `marks`: a solid `primary` stamp for a session set, a muted one
+ * once it is over, an empty ring when cancelled (`03`: past and cancelled differ in shape). Figma's
+ * green "confirmed" stamp is not drawn: the app has no confirmed state for a session in Lát 1, and
+ * data wins over the design (#278, decision 3). Each week is read out as "Tuần 1, 2 buổi", not left
+ * to the stamps.
  */
 export function CycleStrip({ heading, perWeek, marks, caption }: Props) {
+  const weeks = marks ?? [1, 2, 3, 4].map(() => Array.from({ length: perWeek }, () => "needed" as const));
+  const numbers = weeks.map((_, week) => weeks.slice(0, week).reduce((sum, w) => sum + w.length, 0));
   return (
     <View style={styles.strip}>
       <Text style={styles.heading}>{heading}</Text>
@@ -53,9 +69,9 @@ export function CycleStrip({ heading, perWeek, marks, caption }: Props) {
           >
             <Text style={styles.weekLabel}>{`Tuần ${week}`}</Text>
             <View style={styles.rings}>
-              {marks
-                ? (marks[week - 1] ?? []).map((mark, index) => <View key={index} style={styles[mark]} />)
-                : Array.from({ length: perWeek }, (_, index) => <View key={index} style={styles.ring} />)}
+              {(weeks[week - 1] ?? []).map((mark, index) => (
+                <Stamp key={index} number={numbers[week - 1] + index + 1} style={styles[mark]} textStyle={stampText[mark]} />
+              ))}
             </View>
           </View>
         ))}
@@ -65,31 +81,47 @@ export function CycleStrip({ heading, perWeek, marks, caption }: Props) {
   );
 }
 
+const stampText = StyleSheet.create({
+  // primary on card: 5.37:1.
+  needed: { color: colors.primary },
+  // onPrimary on primary: 5.37:1; on textMuted: 6.39:1.
+  scheduled: { color: colors.onPrimary },
+  past: { color: colors.onPrimary },
+  cancelled: { color: colors.textMuted, textDecorationLine: "line-through" },
+});
+
 const styles = StyleSheet.create({
   strip: {
     gap: spacing.sm,
     padding: spacing.md,
     borderWidth: 1,
-    borderStyle: "dashed",
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
+    borderColor: colors.divider,
+    borderRadius: radius.lg,
+    backgroundColor: colors.card,
+    boxShadow: shadows.stackedPaper,
   },
-  heading: { ...typography.label, color: colors.text },
+  heading: { ...typography.bodyStrong, color: colors.text },
   weeks: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   week: {
     flexGrow: 1,
     flexBasis: 64,
-    gap: spacing.xs,
-    padding: spacing.sm,
-    borderRadius: radius.sm,
+    alignItems: "center",
+    gap: spacing.sm,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.xs,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.divider,
     backgroundColor: colors.background,
   },
-  weekLabel: { ...typography.caption, color: colors.text },
-  rings: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
-  ring: { width: 12, height: 12, borderRadius: radius.full, borderWidth: 1, borderStyle: "dashed", borderColor: colors.primary },
-  scheduled: { width: 12, height: 12, borderRadius: radius.full, backgroundColor: colors.primary },
-  past: { width: 12, height: 12, borderRadius: radius.full, backgroundColor: colors.textMuted },
-  cancelled: { width: 12, height: 12, borderRadius: radius.full, borderWidth: 1, borderColor: colors.textMuted },
-  caption: { ...typography.caption, color: colors.textMuted },
+  weekLabel: { ...typography.badge, color: colors.textMuted },
+  rings: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: spacing.xs },
+  stamp: { minWidth: 24, minHeight: 24, paddingHorizontal: spacing.xs, alignItems: "center", justifyContent: "center", borderRadius: radius.full },
+  stampText: { ...typography.badge, fontVariant: ["tabular-nums"] },
+  // The accent ring is decoration beside the number and the week's spoken label (accent 3.29:1 on card).
+  needed: { borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.accent, backgroundColor: colors.card },
+  scheduled: { backgroundColor: colors.primary },
+  past: { backgroundColor: colors.textMuted },
+  cancelled: { borderWidth: 1.5, borderColor: colors.textMuted, backgroundColor: colors.card },
+  caption: { ...typography.badge, color: colors.textMuted },
 });

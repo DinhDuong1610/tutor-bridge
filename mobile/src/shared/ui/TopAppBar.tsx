@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, minTouchSize, spacing, typography } from "./theme";
+import { Icon } from "./Icon";
+import { colors, minTouchSize, radius, spacing, typography } from "./theme";
 
 type Props = {
   title: string;
@@ -7,25 +8,27 @@ type Props = {
   onBack?: () => void;
 };
 
+/** The paper tile of the back button (Figma 166:3006); the touch area around it stays 48. */
+const BACK_TILE = 34;
+
 /**
- * The bar at the top of a screen: back button and screen title (Figma `TopAppBar`). The arrow is a
- * text glyph; an icon package needs Đính's approval (ADR-0009).
+ * The bar at the top of a screen, v2 `SubTopBar` (Figma 166:3004, #278): a back button drawn as a
+ * small paper tile, then the screen title. A screen reached by going forward (it has `onBack`) has a
+ * `heading` title, as in the v2 frames; a top-level screen keeps the large `title`.
  */
 export function TopAppBar({ title, onBack }: Props) {
   return (
     <View style={styles.bar}>
       {onBack ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Quay lại"
-          hitSlop={spacing.xs}
-          onPress={onBack}
-          style={({ pressed }) => [styles.back, pressed && styles.pressed]}
-        >
-          <Text style={styles.arrow}>←</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={onBack} style={styles.back}>
+          {({ pressed }) => (
+            <View style={[styles.tile, pressed && styles.tilePressed]}>
+              <Icon name="chevron_left" color={colors.text} size={18} />
+            </View>
+          )}
         </Pressable>
       ) : null}
-      <Text accessibilityRole="header" style={styles.title}>
+      <Text accessibilityRole="header" style={[onBack ? styles.subTitle : styles.title]}>
         {title}
       </Text>
     </View>
@@ -34,8 +37,24 @@ export function TopAppBar({ title, onBack }: Props) {
 
 const styles = StyleSheet.create({
   bar: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
-  back: { minWidth: minTouchSize, minHeight: minTouchSize, alignItems: "center", justifyContent: "center", marginLeft: -spacing.sm },
-  pressed: { opacity: 0.6 },
-  arrow: { ...typography.heading, color: colors.text },
+  back: {
+    minWidth: minTouchSize,
+    minHeight: minTouchSize,
+    alignItems: "center",
+    justifyContent: "center",
+    marginLeft: -(minTouchSize - BACK_TILE) / 2,
+  },
+  tile: {
+    width: BACK_TILE,
+    height: BACK_TILE,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.divider,
+    backgroundColor: colors.card,
+  },
+  tilePressed: { backgroundColor: colors.surface },
   title: { ...typography.title, color: colors.text, flexShrink: 1 },
+  subTitle: { ...typography.heading, color: colors.text, flexShrink: 1 },
 });

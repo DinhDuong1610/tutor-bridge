@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Icon } from "./Icon";
-import { colors, radius, spacing, typography } from "./theme";
+import { colors, radius, shadows, spacing, typography } from "./theme";
 
 /** Variants of `03` "Thẻ lịch buổi học" that a class shows. An offer's sessions use `ProposedSessionCard` (PH08). */
 export type SessionCardVariant = "scheduled" | "past" | "cancelled";
@@ -24,13 +24,20 @@ const LABELS: Record<SessionCardVariant, { text: string; color: string }> = {
   cancelled: { text: "Đã hủy", color: colors.textMuted },
 };
 
+/** Size of the round notches cut into both sides of the perforation (Figma 118:759). */
+const NOTCH = 16;
+
 /**
- * Figma `SessionCard`, the one accent of the design (`01`): a solid date block for a scheduled
- * session, a plain one once it has passed or was cancelled.
+ * v2 `SessionTicketCard` (Figma 87:18, #278): a two-part paper ticket. The stub on `infoSurface` holds
+ * a small tear-off calendar, the time and the status; a perforated line with round notches separates
+ * it from the body with the details. A session that has passed or was cancelled has a plain stub and
+ * calendar, so it differs by more than colour: the word, the fill and, when cancelled, the struck
+ * time (`03`). The calendar band is `primary`, not Figma's `accent`, because it carries white text.
+ * Figma's "Xem chi tiết" button is left out: the whole ticket opens the details, as before.
  */
 export function SessionCard({ variant, date, time, detail, onPress }: Props) {
   const label = LABELS[variant];
-  const solid = variant === "scheduled";
+  const live = variant === "scheduled";
   return (
     <Pressable
       accessibilityRole="button"
@@ -39,19 +46,26 @@ export function SessionCard({ variant, date, time, detail, onPress }: Props) {
       disabled={!onPress}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
-      <View style={[styles.block, solid ? styles.blockSolid : styles.blockPlain]}>
-        <Text style={[styles.blockSmall, solid && styles.onPrimary]}>{date.weekday}</Text>
-        <Text style={[styles.blockDay, solid && styles.onPrimary]}>{date.day}</Text>
-        <Text style={[styles.blockSmall, solid && styles.onPrimary]}>{date.month}</Text>
-      </View>
-      <View style={styles.body}>
-        <Text style={[styles.time, variant === "past" && styles.muted, variant === "cancelled" && styles.struck]}>{time}</Text>
-        <Text style={styles.detail}>{detail}</Text>
-        <View style={styles.label}>
-          <Icon name="event" color={label.color} size={16} />
-          <Text style={[styles.labelText, { color: label.color }]}>{label.text}</Text>
+      <View style={[styles.stub, !live && styles.stubPlain]}>
+        <View style={[styles.calendar, !live && styles.calendarPlain]}>
+          <Text style={[styles.calendarBand, live ? styles.calendarBandLive : styles.calendarBandPlain]}>{date.weekday}</Text>
+          <Text style={styles.calendarDay}>{date.day}</Text>
+          <Text style={styles.calendarMonth}>{date.month}</Text>
+        </View>
+        <View style={styles.stubText}>
+          <Text style={[styles.time, variant === "past" && styles.muted, variant === "cancelled" && styles.struck]}>{time}</Text>
+          <View style={styles.label}>
+            <Icon name="event" color={label.color} size={16} />
+            <Text style={[styles.labelText, { color: label.color }]}>{label.text}</Text>
+          </View>
         </View>
       </View>
+      <View style={styles.perforation}>
+        <View style={[styles.notch, styles.notchLeft]} />
+        <View style={styles.tear} />
+        <View style={[styles.notch, styles.notchRight]} />
+      </View>
+      <Text style={styles.detail}>{detail}</Text>
     </Pressable>
   );
 }
@@ -108,27 +122,36 @@ const styles = StyleSheet.create({
   proposedDay: { ...typography.heading, color: colors.primary, fontVariant: ["tabular-nums"] },
   proposedTime: { ...typography.heading, color: colors.text, fontVariant: ["tabular-nums"] },
   card: {
-    flexDirection: "row",
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radius.md,
+    overflow: "hidden",
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.divider,
-    backgroundColor: colors.background,
+    backgroundColor: colors.card,
+    boxShadow: shadows.stackedPaper,
   },
   pressed: { backgroundColor: colors.surface },
-  // No fixed height: the block grows with the text at 200% (`03`, chữ 200%).
-  block: { alignItems: "center", alignSelf: "flex-start", minWidth: 56, paddingVertical: spacing.sm, paddingHorizontal: spacing.xs, borderRadius: radius.sm },
-  blockSolid: { backgroundColor: colors.primary },
-  blockPlain: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.divider },
-  blockSmall: { ...typography.caption, color: colors.textMuted },
-  blockDay: { ...typography.dateNumeral, color: colors.text },
-  onPrimary: { color: colors.onPrimary },
-  body: { flex: 1, gap: spacing.xs },
-  time: { ...typography.bodyStrong, color: colors.text },
+  stub: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.md, paddingTop: spacing.md, paddingBottom: spacing.sm, backgroundColor: colors.infoSurface },
+  stubPlain: { backgroundColor: colors.surface },
+  // No fixed height: the calendar grows with the text at 200% (`03`, chữ 200%).
+  calendar: { alignSelf: "flex-start", minWidth: 48, overflow: "hidden", borderRadius: radius.md, borderWidth: 1, borderColor: colors.divider, backgroundColor: colors.card },
+  calendarPlain: { backgroundColor: colors.surface },
+  calendarBand: { ...typography.badge, textAlign: "center", paddingVertical: spacing.xs / 2, paddingHorizontal: spacing.xs },
+  // onPrimary on primary: 5.37:1.
+  calendarBandLive: { backgroundColor: colors.primary, color: colors.onPrimary },
+  calendarBandPlain: { backgroundColor: colors.divider, color: colors.text },
+  calendarDay: { ...typography.dateNumeral, color: colors.text, textAlign: "center" },
+  calendarMonth: { ...typography.caption, color: colors.textMuted, textAlign: "center", paddingBottom: spacing.xs },
+  stubText: { flex: 1, gap: spacing.xs },
+  time: { ...typography.heading, color: colors.text, fontVariant: ["tabular-nums"] },
   muted: { color: colors.textMuted },
   struck: { color: colors.textMuted, textDecorationLine: "line-through" },
-  detail: { ...typography.body, color: colors.textMuted },
+  perforation: { flexDirection: "row", alignItems: "center", height: NOTCH },
+  notch: { width: NOTCH, height: NOTCH, borderRadius: radius.full, borderWidth: 1, borderColor: colors.divider, backgroundColor: colors.background },
+  notchLeft: { marginLeft: -NOTCH / 2 },
+  notchRight: { marginRight: -NOTCH / 2 },
+  tear: { flex: 1, marginHorizontal: spacing.sm, borderTopWidth: 1.5, borderStyle: "dashed", borderColor: colors.divider },
+  detail: { ...typography.body, color: colors.textMuted, paddingHorizontal: spacing.md, paddingTop: spacing.xs, paddingBottom: spacing.md },
+  body: { flex: 1, gap: spacing.xs },
   label: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   labelText: { ...typography.label },
 });

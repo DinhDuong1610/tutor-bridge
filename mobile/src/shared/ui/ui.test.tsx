@@ -6,6 +6,8 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ApiError, UnknownOutcomeError } from "@/shared/api/errors";
 import { Button, buttonStyle } from "./Button";
 import { CommandStatus } from "./CommandStatus";
+import { CycleStrip } from "./CycleStrip";
+import { SessionCard } from "./SessionCard";
 import { QueryScreen } from "./QueryScreen";
 import { NavigationBar, type NavigationTab } from "./NavigationBar";
 import { Notice } from "./Notice";
@@ -14,7 +16,7 @@ import { StickyActionBar } from "./StickyActionBar";
 import { TextField } from "./TextField";
 import { TimeChip } from "./TimeChip";
 import { TopAppBar } from "./TopAppBar";
-import { colors, fonts, radius, typography } from "./theme";
+import { colors, fonts, radius, shadows, typography } from "./theme";
 
 const problem = (status: number, title = "Không được phép.") =>
   new ApiError({
@@ -119,31 +121,56 @@ describe("TextField", () => {
     expect(screen.getByLabelText("Tên hiển thị")).toBeOnTheScreen();
     expect(screen.getByRole("alert")).toHaveTextContent("Lỗi: Nhập tên hiển thị.");
   });
+
+  it("draws a primary edge while focused and still calls the form's focus handlers (v2, #278)", async () => {
+    const onFocus = jest.fn();
+    const onBlur = jest.fn();
+    await render(<TextField label="Email" value="" onChangeText={() => undefined} onFocus={onFocus} onBlur={onBlur} />);
+    const input = screen.getByLabelText("Email");
+
+    expect(input).toHaveStyle({ borderColor: colors.border, borderWidth: 1 });
+    await fireEvent(input, "focus");
+    expect(input).toHaveStyle({ borderColor: colors.primary, borderWidth: 2 });
+    await fireEvent(input, "blur");
+    expect(input).toHaveStyle({ borderColor: colors.border, borderWidth: 1 });
+    expect(onFocus).toHaveBeenCalledTimes(1);
+    expect(onBlur).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the danger edge of an error while focused", async () => {
+    await render(<TextField label="Email" value="" onChangeText={() => undefined} error="Email không hợp lệ." />);
+    const input = screen.getByLabelText("Email");
+
+    await fireEvent(input, "focus");
+    expect(input).toHaveStyle({ borderColor: colors.danger, borderWidth: 2 });
+  });
 });
 
 describe("Button", () => {
-  it("turns primaryPressed, not see-through, while a primary button is pressed", async () => {
-    const look = (pressed: boolean, inactive = false) => StyleSheet.flatten(buttonStyle("primary", pressed, inactive));
+  // v2 Tactile Buttons (Figma 87:248, #278) replace the v1 pressed colors: the button sinks onto its edge.
+  it("sinks a pressed primary button onto its 3 px edge and turns primaryPressed, not see-through", async () => {
+    const look = (pressed: boolean) => StyleSheet.flatten(buttonStyle("primary", pressed, false));
 
-    expect(look(false)).toMatchObject({ backgroundColor: colors.primary });
-    expect(look(true)).toMatchObject({ backgroundColor: colors.primaryPressed });
+    expect(look(false)).toMatchObject({ backgroundColor: colors.primary, boxShadow: shadows.tactilePrimary });
+    expect(look(true)).toMatchObject({ backgroundColor: colors.primaryPressed, boxShadow: "none", transform: [{ translateY: 3 }] });
     expect(look(true)).not.toHaveProperty("opacity");
-    expect(StyleSheet.flatten(buttonStyle("secondary", false, false))).toMatchObject({ borderColor: colors.primary });
   });
 
-  it("gives a pressed secondary button the infoSurface background, not see-through", async () => {
+  it("draws a secondary button on secondarySurface with text color, sinking 2.5 when pressed", async () => {
     const look = (pressed: boolean) => StyleSheet.flatten(buttonStyle("secondary", pressed, false));
 
-    expect(look(false)).toMatchObject({ backgroundColor: colors.background, borderColor: colors.primary });
-    expect(look(true)).toMatchObject({ backgroundColor: colors.infoSurface, borderColor: colors.primary });
+    expect(look(false)).toMatchObject({ backgroundColor: colors.secondarySurface, boxShadow: shadows.tactileSecondary });
+    expect(look(true)).toMatchObject({ backgroundColor: colors.secondarySurface, boxShadow: "none", transform: [{ translateY: 2.5 }] });
     expect(look(true)).not.toHaveProperty("opacity");
+    await render(<Button title="Xem hồ sơ" variant="secondary" onPress={() => undefined} />);
+    expect(screen.getByText("Xem hồ sơ")).toHaveStyle({ color: colors.text });
   });
 
   it("lets a long label wrap inside the button instead of overflowing", async () => {
     await render(<Button title="Đăng xuất khỏi thiết bị này" onPress={() => undefined} />);
     const label = screen.getByText("Đăng xuất khỏi thiết bị này");
 
-    expect(label).toHaveStyle({ flexShrink: 1, ...typography.label });
+    expect(label).toHaveStyle({ flexShrink: 1, ...typography.bodyStrong });
     expect(label.props.numberOfLines).toBeUndefined();
   });
 
@@ -156,6 +183,7 @@ describe("Button", () => {
         borderColor: colors.border,
       });
       expect(StyleSheet.flatten(buttonStyle(variant, false, true))).not.toHaveProperty("opacity");
+      expect(StyleSheet.flatten(buttonStyle(variant, false, true))).not.toHaveProperty("boxShadow");
       await render(<Button title="Lưu" variant={variant} onPress={() => undefined} disabled />);
       expect(screen.getByText("Lưu")).toHaveStyle({ color: colors.textMuted });
     },
@@ -234,6 +262,16 @@ describe("TopAppBar", () => {
   it("has no back button when the screen cannot go back", async () => {
     await render(<TopAppBar title="Trang chủ" />);
     expect(screen.queryByRole("button", { name: "Quay lại" })).toBeNull();
+  });
+
+  it("uses the heading size below a back button and the title size on a top-level screen (v2 166:3004, #278)", async () => {
+    await render(<TopAppBar title="Bảo mật và phiên" onBack={() => undefined} />);
+    expect(screen.getByRole("header", { name: "Bảo mật và phiên" })).toHaveStyle(typography.heading);
+    const back = StyleSheet.flatten(screen.getByRole("button", { name: "Quay lại" }).props.style);
+    expect(back).toMatchObject({ minWidth: 48, minHeight: 48 });
+
+    await render(<TopAppBar title="Trang chủ" />);
+    expect(screen.getByRole("header", { name: "Trang chủ" })).toHaveStyle(typography.title);
   });
 });
 
@@ -348,34 +386,31 @@ describe("NavigationBar", () => {
     expect(screen.getByRole("tab", { name: "Thông báo, 2 thông báo chưa đọc" })).toBeOnTheScreen();
   });
 
-  it("draws the badge count Regular 11/16 and pads the bar 12 above and 16 below (Figma 8:232, #95)", async () => {
+  // v2 FloatingPaperDock (Figma 87:222, #278) replaces the v1 bar of Figma 8:232: these sizes follow v2.
+  it("draws the badge count SemiBold 11/16 (PC / Micro) on primary, on a dock floating 12 above the edge", async () => {
     await render(wrap(<NavigationBar tabs={TABS} selectedKey="home" onSelect={() => undefined} />));
 
-    expect(screen.getByText("2", { includeHiddenElements: true })).toHaveStyle({ fontFamily: fonts.regular, fontSize: 11, lineHeight: 16 });
+    expect(screen.getByText("2", { includeHiddenElements: true })).toHaveStyle({ fontFamily: fonts.semiBold, fontSize: 11, lineHeight: 16 });
+    const badge = StyleSheet.flatten(screen.getByText("2", { includeHiddenElements: true }).parent?.props.style);
+    expect(badge).toMatchObject({ backgroundColor: colors.primary, minWidth: 16, minHeight: 16 });
     // The tablist View is not itself accessible, so it is reached as the parent of a tab.
-    const bar = StyleSheet.flatten(screen.getByRole("tab", { name: "Tổng quan" }).parent?.props.style);
-    // The test's safe area is 0 at the bottom, so the bottom padding is the Figma 16 alone.
-    expect(bar).toMatchObject({ paddingTop: 12, paddingBottom: 16 });
+    const dock = screen.getByRole("tab", { name: "Tổng quan" }).parent;
+    expect(StyleSheet.flatten(dock?.props.style)).toMatchObject({ backgroundColor: colors.card, boxShadow: shadows.float });
+    // The test's safe area is 0 at the bottom, so the gap below the dock is 12 alone.
+    expect(StyleSheet.flatten(dock?.parent?.props.style)).toMatchObject({ paddingBottom: 12 });
   });
 
-  it("puts the infoSurface pill only behind the selected tab", async () => {
+  it("marks the selected tab with a primary label and an accent mark, not colour alone", async () => {
     await render(wrap(<NavigationBar tabs={TABS} selectedKey="search" onSelect={() => undefined} />));
 
-    // Tab icons are hidden from screen readers (the tab is named by its label), hence includeHiddenElements.
-    const pill = (icon: string) =>
-      StyleSheet.flatten(screen.getByTestId(icon, { includeHiddenElements: true }).parent?.props.style);
-    expect(pill("icon-search")).toMatchObject({ backgroundColor: colors.infoSurface });
-    expect(pill("icon-home_fill")?.backgroundColor).toBeUndefined();
+    expect(screen.getByText("Tìm gia sư")).toHaveStyle({ fontFamily: fonts.bold, color: colors.primary });
+    expect(screen.getByText("Tổng quan")).toHaveStyle({ color: colors.textMuted });
+    // The mark is decoration (the tab's selected state is read out), hence includeHiddenElements.
+    const mark = (key: string) => StyleSheet.flatten(screen.getByTestId(`tab-mark-${key}`, { includeHiddenElements: true }).props.style);
+    expect(mark("search")).toMatchObject({ backgroundColor: colors.accent });
+    expect(mark("home")?.backgroundColor).toBeUndefined();
   });
 
-  it("matches the Figma sizes: indicator 64×32, badge 16 at x=36 (Đính's review of #202)", async () => {
-    await render(wrap(<NavigationBar tabs={TABS} selectedKey="home" onSelect={() => undefined} />));
-
-    const indicator = StyleSheet.flatten(screen.getByTestId("icon-home_fill", { includeHiddenElements: true }).parent?.props.style);
-    expect(indicator).toMatchObject({ width: 64, height: 32 });
-    const badge = StyleSheet.flatten(screen.getByText("2", { includeHiddenElements: true }).parent?.props.style);
-    expect(badge).toMatchObject({ top: 0, left: 36, minWidth: 16, minHeight: 16 });
-  });
 });
 
 describe("StatusLabel", () => {
@@ -408,5 +443,49 @@ describe("TimeChip", () => {
 
     expect(screen.getByLabelText("18:00–19:30, đã có buổi, không sửa ở đây")).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
+  });
+});
+
+describe("CycleStrip (v2 CycleStampBoard 87:165, #278)", () => {
+  /** The stamp drawn around a session number: the nearest View above its text. */
+  const stampOf = (number: string) => {
+    let node = screen.getByText(number, { includeHiddenElements: true }).parent;
+    while (node && node.type !== "View") node = node.parent;
+    return node;
+  };
+
+  it("numbers the needed sessions across the weeks on dashed accent rings", async () => {
+    await render(<CycleStrip heading="8 buổi trong 28 ngày" caption="Giờ học đến cùng đề nghị." perWeek={2} />);
+
+    expect(screen.getByLabelText("Tuần 4, 2 buổi")).toBeOnTheScreen();
+    expect(screen.getByText("8", { includeHiddenElements: true })).toHaveStyle({ color: colors.primary });
+    expect(stampOf("8")).toHaveStyle({ borderStyle: "dashed", borderColor: colors.accent });
+  });
+
+  it("keeps the shapes of set, past and cancelled sessions and strikes a cancelled number", async () => {
+    await render(<CycleStrip heading="Lớp Toán 8" caption="" marks={[["past", "cancelled"], ["scheduled"], [], []]} />);
+
+    expect(screen.getByLabelText("Tuần 1, 2 buổi, 1 đã qua, 1 đã hủy")).toBeOnTheScreen();
+    expect(screen.getByText("2", { includeHiddenElements: true })).toHaveStyle({ textDecorationLine: "line-through" });
+    expect(stampOf("3")).toHaveStyle({ backgroundColor: colors.primary });
+  });
+});
+
+describe("SessionCard (v2 SessionTicketCard 87:18, #278)", () => {
+  const DATE = { weekday: "T5", day: "19", month: "Th11" };
+
+  it("draws a set session with a primary calendar band, readable as one button", async () => {
+    await render(<SessionCard variant="scheduled" date={DATE} time="18:00–19:30" detail="Buổi 1 trên 8" onPress={() => undefined} />);
+
+    expect(screen.getByRole("button", { name: "T5 19 Th11, 18:00–19:30. Buổi 1 trên 8. Đã chốt" })).toBeOnTheScreen();
+    expect(screen.getByText("T5", { includeHiddenElements: true })).toHaveStyle({ backgroundColor: colors.primary, color: colors.onPrimary });
+  });
+
+  it("gives a cancelled session a plain band and a struck time, not colour alone", async () => {
+    await render(<SessionCard variant="cancelled" date={DATE} time="18:00–19:30" detail="Buổi 1 trên 8" />);
+
+    expect(screen.getByText("T5", { includeHiddenElements: true })).toHaveStyle({ backgroundColor: colors.divider, color: colors.text });
+    expect(screen.getByText("18:00–19:30", { includeHiddenElements: true })).toHaveStyle({ textDecorationLine: "line-through" });
+    expect(screen.getByText("Đã hủy", { includeHiddenElements: true })).toBeTruthy();
   });
 });

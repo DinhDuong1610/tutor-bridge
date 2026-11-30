@@ -34,16 +34,28 @@ const CALENDAR = {
 };
 const none = () => problem(404, "NOT_FOUND", "Không tìm thấy");
 
-function serve({ profile, verification: record, calendar }: { profile?: unknown; verification?: unknown; calendar?: unknown }) {
+function serve({
+  profile,
+  verification: record,
+  calendar,
+  classes = () => json(200, { items: [], nextCursor: null }),
+}: {
+  profile?: unknown;
+  verification?: unknown;
+  calendar?: unknown;
+  /** listClasses for "Buổi sắp tới" (#14); by default the tutor has no class. */
+  classes?: () => Response;
+}) {
   return mockApi({
     "GET /me/tutor-profile": () => (profile ? json(200, profile) : none()),
     "GET /me/tutor-profile/verification": () => (record ? json(200, record) : none()),
     "GET /me/tutor-calendar": () => (calendar ? json(200, calendar) : none()),
+    "GET /me/classes": classes,
   });
 }
 
 async function renderHome() {
-  const handlers = { onOpen: jest.fn(), onSecurity: jest.fn(), onNotifications: jest.fn(), onOffers: jest.fn() };
+  const handlers = { onOpen: jest.fn(), onSecurity: jest.fn(), onNotifications: jest.fn(), onOffers: jest.fn(), onClassSessions: jest.fn() };
   await renderScreen(<TutorHomeScreen {...handlers} now={() => NOW} />, { session: fakeSession("TUTOR") });
   return handlers;
 }
@@ -89,16 +101,76 @@ describe("GS01 Trang chủ gia sư", () => {
     await screen.findByText("Bước 1");
 
     const urls = server.requests.map((request) => new URL(request.url));
-    expect(urls.map((url) => url.pathname).sort()).toEqual(["/api/v1/me/tutor-calendar", "/api/v1/me/tutor-profile", "/api/v1/me/tutor-profile/verification"]);
-    expect(urls.every((url) => url.search === "")).toBe(true);
+    expect(urls.map((url) => url.pathname).sort()).toEqual([
+      "/api/v1/me/classes",
+      "/api/v1/me/tutor-calendar",
+      "/api/v1/me/tutor-profile",
+      "/api/v1/me/tutor-profile/verification",
+    ]);
+    // Nothing names the tutor: listClasses takes them from the session and gets only the page size.
+    expect(urls.filter((url) => !url.pathname.endsWith("/me/classes")).every((url) => url.search === "")).toBe(true);
+    expect(urls.find((url) => url.pathname.endsWith("/me/classes"))?.search).toBe("?limit=50");
     expect(server.unexpected).toEqual([]);
-    expect(screen.queryByText("Buổi sắp tới", { exact: false })).toBeNull();
-    // The offers block stays hidden: the only "Đề nghị" is the temporary way in to GS05 (Đính, #72).
-    expect(screen.queryAllByText("Đề nghị", { exact: false })).toHaveLength(1);
+    // "Buổi sắp tới" is on since #14 (Đính, 01/12/2026), with the frame "Chưa có lớp" words.
+    expect(await screen.findByText("Chưa có buổi học nào. Buổi sẽ hiện ở đây sau khi bạn chấp nhận đề nghị.")).toBeOnTheScreen();
+    // The offers block stays hidden: besides the empty "Buổi sắp tới" sentence ("…chấp nhận đề nghị."), the only
+    // "Đề nghị" is the temporary way in to GS05 (Đính, #72).
+    expect(screen.queryAllByText("Đề nghị", { exact: false }).map((node) => node.props.children)).toEqual([
+      "Chưa có buổi học nào. Buổi sẽ hiện ở đây sau khi bạn chấp nhận đề nghị.",
+      "Đề nghị nhận lớp",
+    ]);
     expect(screen.getByRole("button", { name: "Đề nghị nhận lớp" })).toBeOnTheScreen();
     // The notifications block stays hidden: the only "Thông báo" is the temporary way in to COM01 (#74).
     expect(screen.queryAllByText("Thông báo", { exact: false })).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Thông báo" })).toBeOnTheScreen();
+  });
+
+  it("#14 Buổi sắp tới: one line per class in the frame's words, 'Xem lịch dạy' opens CL02 of the nearest", async () => {
+    const klass = (n: number) => ({
+      id: `3e0f7c61-5d84-4dba-8d76-90${String(n).padStart(10, "0")}`,
+      studentId: "0b7c4f3e-2a51-4a8e-9a43-6d1f0c2b9e10",
+      studentDisplayName: "Minh An",
+      tutorId: "2d9e6b50-4c73-4caf-9c65-8f3b2e4d1032",
+      revision: 1,
+      state: "ACTIVE",
+      priceVndSession: 375000,
+      durationMinutes: n === 1 ? 120 : 90,
+      effectiveGoalVersionId: "4f108d72-6e95-4ecb-9e87-a14d406f3254",
+      goal: "Củng cố hằng đẳng thức.",
+    });
+    const at = (n: number, date: string) => ({
+      class: klass(n),
+      nextSession: {
+        id: `00000000-0000-4000-8000-00000000000${n}`,
+        classId: klass(n).id,
+        ordinal: 1,
+        revision: 1,
+        state: "SCHEDULED",
+        during: { start: `${date}T11:00:00Z`, end: `${date}T12:30:00Z` },
+      },
+    });
+    server = serve({ classes: () => json(200, { items: [at(1, "2026-12-02"), at(2, "2026-11-25")], nextCursor: null }) });
+    const { onClassSessions } = await renderHome();
+
+    expect(await screen.findByRole("header", { name: "Buổi sắp tới" })).toBeOnTheScreen();
+    const cards = screen.getAllByRole("button", { name: /Đã chốt$/ });
+    expect(cards.map((card) => card.props.accessibilityLabel)).toEqual([
+      "T4 25 Th11, 18:00–19:30. 90 phút, lớp Toán 8 đại số. Đã chốt",
+      "T4 2 Th12, 18:00–19:30. 120 phút, lớp Toán 8 đại số. Đã chốt",
+    ]);
+    // OP-25: the tutor's rows do not name the parent's tutor read; no getTutorPublic.
+    expect(server.requests.some((r) => r.url.includes("public-profile"))).toBe(false);
+
+    await act(async () => fireEvent.press(screen.getByRole("button", { name: "Xem lịch dạy" })));
+    expect(onClassSessions).toHaveBeenCalledWith(klass(2).id);
+  });
+
+  it("#14 a failed class read stays in 'Buổi sắp tới'; the rest of GS01 shows", async () => {
+    server = serve({ classes: () => problem(403, "ACCESS_UNAVAILABLE", "Bạn không có quyền.") });
+    await renderHome();
+
+    expect(await screen.findByText("Bạn không còn quyền xem nội dung này.")).toBeOnTheScreen();
+    expect(screen.getByText("Bước 1")).toBeOnTheScreen();
   });
 
   it("frame Đang chờ xác minh", async () => {

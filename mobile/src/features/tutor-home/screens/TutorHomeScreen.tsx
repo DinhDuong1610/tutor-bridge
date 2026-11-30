@@ -1,6 +1,6 @@
 // GS01 Trang chủ gia sư (UC03, UC07; FR-05). Thiết kế: docs/design/ui/screens/GS01.md, v2 (Đính, 17/11/2026).
-// TB-14b: chỉ phần có API đã merge (hồ sơ, xác minh, lịch rảnh). Khối đề nghị, buổi sắp tới, thông báo
-// và thanh tab ẩn tới khi Issue của chúng merge (Đính, #14, 15/11/2026, câu 1 và 2).
+// TB-14b: hồ sơ, xác minh, lịch rảnh. #14: buổi sắp tới (Đính, 01/12/2026). Khối đề nghị, thông báo làm ở PR
+// sau của #14; thanh tab ở #205.
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { Button } from "@/shared/ui/Button";
 import { Icon } from "@/shared/ui/Icon";
@@ -8,6 +8,8 @@ import { PaperCard } from "@/shared/ui/PaperCard";
 import { QueryScreen } from "@/shared/ui/QueryScreen";
 import { SectionHeader } from "@/shared/ui/SectionHeader";
 import { colors, radius, spacing, typography } from "@/shared/ui/theme";
+import { useFirstClasses } from "@/features/classes/api";
+import { UpcomingSessions } from "@/features/classes/components/UpcomingSessions";
 import { useTutorHome } from "../api";
 import { TaskCard } from "../components/TaskCard";
 import { deriveTutorHome, type TaskTarget, type Visibility } from "../derive";
@@ -20,12 +22,16 @@ type Props = {
   onNotifications: () => void;
   /** Temporary way in to GS05 until #205 adds the tab bar (Đính, #72). */
   onOffers: () => void;
+  /** CL02 of a class, from "Buổi sắp tới" (Đính, #14 Q1, 01/12/2026). */
+  onClassSessions: (classId: string) => void;
   /** For tests; the screen uses the device clock otherwise. */
   now?: () => Date;
 };
 
-export function TutorHomeScreen({ onOpen, onSecurity, onNotifications, onOffers, now = () => new Date() }: Props) {
+export function TutorHomeScreen({ onOpen, onSecurity, onNotifications, onOffers, onClassSessions, now = () => new Date() }: Props) {
   const home = useTutorHome();
+  // Its own read: a failure shows in the block only, the rest of the home stays.
+  const classes = useFirstClasses(null);
   return (
     <QueryScreen
       title="Tổng quan"
@@ -55,6 +61,8 @@ export function TutorHomeScreen({ onOpen, onSecurity, onNotifications, onOffers,
                 ))}
               </View>
             ) : null}
+            {/* Figma 23:618: after "Việc cần làm", before "Hồ sơ khi phụ huynh tìm". */}
+            <UpcomingSessions role="TUTOR" query={classes} onSessions={onClassSessions} />
             {visibilityFirst ? null : listing}
           </ScrollView>
         );

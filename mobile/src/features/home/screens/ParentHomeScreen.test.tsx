@@ -22,6 +22,8 @@ function serve(routes: Parameters<typeof mockApi>[0]) {
   return mockApi({
     "GET /students/{studentId}/needs": () => page([]),
     "GET /students/{studentId}/calendar": () => problem(404, "CALENDAR_NOT_FOUND", "Chưa có lịch rảnh."),
+    // "Buổi sắp tới" and the switcher's count (#14): by default no class.
+    "GET /me/classes": () => page([]),
     ...routes,
   });
 }
@@ -36,6 +38,7 @@ async function renderHome() {
     onContinueNeed: jest.fn(),
     onNotifications: jest.fn(),
     onClasses: jest.fn(),
+    onClassSessions: jest.fn(),
   };
   const { queryClient } = await renderScreen(
     <SelectedStudentProvider>
@@ -76,7 +79,7 @@ describe("PH01 Trang chủ phụ huynh", () => {
     expect(server.unexpected).toEqual([]);
   });
 
-  it("hides the blocks no Issue has turned on yet; only the need block reads its APIs (Đính, #14 câu 1; #70)", async () => {
+  it("hides the offer and notification blocks; reads only the need block's and the classes' APIs (Đính, #14; #70)", async () => {
     // A confirmed need: nothing for the need block to show either.
     server = serve({
       "GET /students": () => page([MINH]),
@@ -86,14 +89,155 @@ describe("PH01 Trang chủ phụ huynh", () => {
     await renderHome();
     await screen.findByText("Minh An, lớp 8");
 
-    for (const block of ["Buổi sắp tới", "Việc đang chờ", "Thông báo mới", "Chưa có buổi học nào.", "chưa có nhu cầu"]) {
+    for (const block of ["Việc đang chờ", "Thông báo mới", "chưa có nhu cầu"]) {
       expect(screen.queryByText(block, { exact: false })).toBeNull();
     }
-    // listStudents, then the need block's listNeeds and the child's calendar; nothing for offers, sessions or
-    // notifications.
+    // listStudents, the need block's listNeeds and the child's calendar, and listClasses for "Buổi sắp tới"; nothing
+    // for offers, sessions or notifications.
     expect(new Set(server.requests.map((request) => new URL(request.url).pathname))).toEqual(
-      new Set(["/api/v1/students", `/api/v1/students/${MINH.id}/needs`, `/api/v1/students/${MINH.id}/calendar`]),
+      new Set(["/api/v1/students", `/api/v1/students/${MINH.id}/needs`, `/api/v1/students/${MINH.id}/calendar`, "/api/v1/me/classes"]),
     );
+  });
+
+  describe("#14 Buổi sắp tới (Đính, proposal A, 01/12/2026)", () => {
+    const LAN = "2d9e6b50-4c73-4caf-9c65-8f3b2e4d1032";
+    const HA = "5a2f9c10-7b31-4c8e-9d42-1e6f3a7b8c90";
+    const klass = (n: number, tutorId: string, state = "ACTIVE") => ({
+      id: `3e0f7c61-5d84-4dba-8d76-90${String(n).padStart(10, "0")}`,
+      studentId: MINH.id,
+      studentDisplayName: "Minh An",
+      tutorId,
+      revision: 1,
+      state,
+      priceVndSession: 375000,
+      durationMinutes: 90,
+      effectiveGoalVersionId: "4f108d72-6e95-4ecb-9e87-a14d406f3254",
+      goal: "Củng cố hằng đẳng thức.",
+    });
+    // A session on the given Vietnam day, 18:00–19:30.
+    const next = (classId: string, date: string) => ({
+      id: `00000000-0000-4000-8000-${date.replaceAll("-", "").padStart(12, "0")}`,
+      classId,
+      ordinal: 1,
+      revision: 1,
+      state: "SCHEDULED",
+      during: { start: `${date}T11:00:00Z`, end: `${date}T12:30:00Z` },
+    });
+    const item = (n: number, tutorId: string, date: string | null, state = "ACTIVE") => {
+      const cls = klass(n, tutorId, state);
+      return { class: cls, nextSession: date ? next(cls.id, date) : null };
+    };
+    const tutors = (request: Request) =>
+      json(200, {
+        tutorId: request.url.includes(LAN) ? LAN : HA,
+        profileVersionId: LAN,
+        displayName: request.url.includes(LAN) ? "Nguyễn Thị Lan" : "Trần Văn Hà",
+        description: "",
+        rateVnd60: 250000,
+        experienceMonths: 24,
+        experienceLabel: "SELF_DECLARED",
+        verificationScopes: [],
+      });
+
+    it("one line per class, the earliest first, at most three; 'Xem lịch' opens CL02 of the nearest", async () => {
+      // Newest class first, as listClasses orders them; one has no session left.
+      const classes = [item(1, LAN, "2026-12-09"), item(2, HA, "2026-11-25"), item(3, LAN, null), item(4, HA, "2026-12-02"), item(5, LAN, "2026-12-16")];
+      server = serve({
+        "GET /students": () => page([MINH]),
+        "GET /me/classes": () => page(classes),
+        "GET /tutors/{tutorId}/public-profile": tutors,
+      });
+      const { onClassSessions } = await renderHome();
+
+      expect(await screen.findByRole("header", { name: "Buổi sắp tới" })).toBeOnTheScreen();
+      expect(await screen.findAllByText("90 phút, Minh An học với Trần Văn Hà")).toHaveLength(2);
+      expect(await screen.findByText("90 phút, Minh An học với Nguyễn Thị Lan")).toBeOnTheScreen();
+      const cards = screen.getAllByRole("button", { name: /Đã chốt$/ });
+      expect(cards.map((card) => card.props.accessibilityLabel)).toEqual([
+        "T4 25 Th11, 18:00–19:30. 90 phút, Minh An học với Trần Văn Hà. Đã chốt",
+        "T4 2 Th12, 18:00–19:30. 90 phút, Minh An học với Trần Văn Hà. Đã chốt",
+        "T4 9 Th12, 18:00–19:30. 90 phút, Minh An học với Nguyễn Thị Lan. Đã chốt",
+      ]);
+      // One read of the child's classes serves the block and the switcher's count; no listSessions.
+      const reads = server.requests.map((r) => new URL(r.url)).filter((url) => url.pathname.endsWith("/me/classes"));
+      expect(reads).toHaveLength(1);
+      expect(reads[0].searchParams.get("studentId")).toBe(MINH.id);
+      expect(server.requests.some((r) => r.url.includes("/sessions"))).toBe(false);
+
+      await act(async () => fireEvent.press(screen.getByRole("button", { name: "Xem lịch của Minh An" })));
+      expect(onClassSessions).toHaveBeenLastCalledWith(classes[1].class.id);
+      await act(async () => fireEvent.press(cards[2]));
+      expect(onClassSessions).toHaveBeenLastCalledWith(classes[0].class.id);
+    });
+
+    it("leaves 'với {gia sư}' out when the tutor's name cannot be read", async () => {
+      server = serve({
+        "GET /students": () => page([MINH]),
+        "GET /me/classes": () => page([item(1, LAN, "2026-11-25")]),
+        "GET /tutors/{tutorId}/public-profile": () => problem(404, "NOT_FOUND", "Không tìm thấy."),
+      });
+      await renderHome();
+
+      expect(await screen.findByText("90 phút, Minh An học")).toBeOnTheScreen();
+    });
+
+    it("says there is no session yet when no class has one left", async () => {
+      server = serve({ "GET /students": () => page([MINH]), "GET /me/classes": () => page([item(1, LAN, null)]) });
+      await renderHome();
+
+      expect(
+        await screen.findByText("Chưa có buổi học nào. Lịch sẽ hiện ở đây sau khi gia sư chấp nhận đề nghị và lớp được chốt."),
+      ).toBeOnTheScreen();
+      expect(screen.queryByRole("button", { name: /Xem lịch/ })).toBeNull();
+    });
+
+    it("a refused class read shows in the block only; the rest of the home stays", async () => {
+      server = serve({
+        "GET /students": () => page([MINH]),
+        "GET /me/classes": () => problem(403, "ACCESS_UNAVAILABLE", "Bạn không có quyền."),
+      });
+      await renderHome();
+
+      expect(await screen.findByText("Bạn không còn quyền xem nội dung này.")).toBeOnTheScreen();
+      expect(await screen.findByRole("header", { name: "Minh An chưa có nhu cầu học kèm." })).toBeOnTheScreen();
+      expect(switcher("Minh An, lớp 8")).toBeOnTheScreen();
+    });
+
+    it("AC-UC02-01 the block follows the child being viewed", async () => {
+      server = serve({
+        "GET /students": () => page([MINH, NGOC]),
+        "GET /me/classes": (request) =>
+          new URL(request.url).searchParams.get("studentId") === MINH.id ? page([item(1, LAN, "2026-11-25")]) : page([]),
+        "GET /tutors/{tutorId}/public-profile": tutors,
+      });
+      await renderHome();
+      expect(await screen.findByText("90 phút, Minh An học với Nguyễn Thị Lan")).toBeOnTheScreen();
+
+      await act(async () => fireEvent.press(switcher("Minh An, lớp 8")));
+      await act(async () => fireEvent.press(screen.getByRole("radio", { name: /Bảo Ngọc/ })));
+
+      expect(await screen.findByText(/^Chưa có buổi học nào\./)).toBeOnTheScreen();
+      expect(screen.queryByText("90 phút, Minh An học với Nguyễn Thị Lan")).toBeNull();
+    });
+
+    it("Q3 the switcher counts each child's classes in progress, not offers", async () => {
+      server = serve({
+        "GET /students": () => page([MINH, NGOC]),
+        "GET /me/classes": (request) =>
+          new URL(request.url).searchParams.get("studentId") === MINH.id
+            ? page([item(1, LAN, "2026-11-25"), item(2, HA, "2026-12-02", "WAITING")])
+            : page([]),
+        "GET /tutors/{tutorId}/public-profile": tutors,
+      });
+      await renderHome();
+      await screen.findByText("90 phút, Minh An học với Nguyễn Thị Lan");
+
+      await act(async () => fireEvent.press(switcher("Minh An, lớp 8")));
+
+      // Figma 18:471 "Lớp 8. Có 1 lớp đang học, 1 đề nghị đang chờ." without the offers; a class not started is not counted.
+      expect(await screen.findByRole("radio", { name: "Minh An. Lớp 8. Có 1 lớp đang học." })).toBeChecked();
+      expect(screen.getByRole("radio", { name: "Bảo Ngọc. Lớp 8." })).not.toBeChecked();
+    });
   });
 
   it("#70 a child with no need gets PH01's frame 'Con chưa có nhu cầu' and its button to PH04", async () => {

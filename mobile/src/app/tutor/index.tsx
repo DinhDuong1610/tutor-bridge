@@ -13,6 +13,7 @@ export default function TutorHomeRoute() {
       onSecurity={() => router.push("/tutor/security")}
       onNotifications={() => router.push("/tutor/notifications")}
       onOffers={() => router.push("/tutor/offers")}
+      onClassSessions={(classId) => router.push({ pathname: "/tutor/classes/[classId]/sessions", params: { classId } })}
     />
   );
 }

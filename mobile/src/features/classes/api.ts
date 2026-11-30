@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQueries, useQuery } from "@tanstack/react-query";
 import { api } from "@/shared/api/client";
 import { call } from "@/shared/api/errors";
 import type { QueryState } from "@/shared/ui/QueryScreen";
@@ -37,6 +37,34 @@ export function useClassList(studentId: string) {
         }),
       ),
     getNextPageParam: (page) => page.nextCursor,
+  });
+}
+
+/**
+ * The first page of listClasses (50 classes, newest first): enough for the home's "Buổi sắp tới" and the
+ * switcher's count (Đính, #14, 01/12/2026). A parent names the child; a tutor sends none and gets their own.
+ */
+const firstClassesKey = (studentId: string | null) => ["classes", "list", studentId ?? "own", "first-page"] as const;
+const firstClasses = (studentId: string | null) => () =>
+  call(api.GET("/me/classes", { params: { query: { limit: PAGE_LIMIT, ...(studentId ? { studentId } : {}) } } }));
+
+export function useFirstClasses(studentId: string | null) {
+  return useQuery({ queryKey: firstClassesKey(studentId), queryFn: firstClasses(studentId) });
+}
+
+/**
+ * "Có {n} lớp đang học" of the switcher (Đính, #14 Q3): ACTIVE classes on each child's first page. A child
+ * whose read fails or is still loading has no count, and the switcher says only the grade.
+ */
+export function useActiveClassCounts(studentIds: readonly string[]): ReadonlyMap<string, number> {
+  return useQueries({
+    queries: studentIds.map((studentId) => ({ queryKey: firstClassesKey(studentId), queryFn: firstClasses(studentId) })),
+    combine: (results) =>
+      new Map(
+        results.flatMap((result, i) =>
+          result.data ? [[studentIds[i], result.data.items.filter((item) => item.class.state === "ACTIVE").length] as const] : [],
+        ),
+      ),
   });
 }
 

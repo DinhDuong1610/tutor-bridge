@@ -80,7 +80,7 @@ describe("PH02 routes", () => {
     expect(screen).toHavePathname("/parent/account/students/new");
   });
 
-  it("opens AUTH06 from the temporary link on the parent home", async () => {
+  it("opens AUTH06 from the Tài khoản tab (#205)", async () => {
     server = mockApi({
       "GET /students": () => json(200, { items: [CREATED], nextCursor: null }),
       "GET /me/sessions": () => json(200, { items: [], nextCursor: null }),
@@ -88,7 +88,8 @@ describe("PH02 routes", () => {
     await renderRouter("./src/app", { initialUrl: "/parent" });
     await screen.findByRole("button", { name: "Đổi con. Đang xem Minh An, lớp 8" });
 
-    await act(async () => fireEvent.press(screen.getByRole("button", { name: "Bảo mật" })));
+    await act(async () => fireEvent.press(screen.getByRole("tab", { name: "Tài khoản" })));
+    await act(async () => fireEvent.press(await screen.findByRole("button", { name: "Bảo mật và phiên" })));
 
     expect(await screen.findByRole("header", { name: "Bảo mật và phiên" })).toBeOnTheScreen();
     expect(screen).toHavePathname("/parent/security");

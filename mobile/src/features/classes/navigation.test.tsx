@@ -172,7 +172,7 @@ describe("CL01 routes", () => {
 });
 
 describe("class list route", () => {
-  it("PH01's 'Lớp học' opens the list, 'Xem lớp' opens CL01 and back returns to the list", async () => {
+  it("the Lớp học tab opens the list, 'Xem lớp' opens CL01 and back returns to the list", async () => {
     storeSession(fakeSession("PARENT"));
     server = mockApi({
       "GET /students": () => json(200, { items: [MINH], nextCursor: null }),
@@ -186,7 +186,7 @@ describe("class list route", () => {
     });
     await renderRouter("./src/app", { initialUrl: "/parent" });
 
-    await act(async () => fireEvent.press(await screen.findByRole("button", { name: "Lớp học" })));
+    await act(async () => fireEvent.press(await screen.findByRole("tab", { name: "Lớp học" })));
     expect(screen).toHavePathname("/parent/classes");
     expect(await screen.findByText("Đang học")).toBeOnTheScreen();
 

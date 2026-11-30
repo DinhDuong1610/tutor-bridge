@@ -17,6 +17,15 @@ Tab lấy từ `03-man-hinh.md`, chỉ giữ tab có màn hình trong Lát 1. Ta
 - Tab Thông báo có số chưa đọc dạng chữ số, nhãn trợ năng "3 thông báo chưa đọc".
 - Tab "Học liệu" của gia sư thuộc UC10–UC11, ngoài Lát 1.
 
+### Làm ở #205 (Đính chốt ngày 01/12/2026: không chờ frame, dựng bằng component v2 có sẵn, Đính duyệt trong PR)
+- Thanh tab là `NavigationBar` (dock giấy v2) đặt dưới `Stack` trong layout của mỗi vai trò. Thanh chỉ hiện ở màn gốc của mỗi tab (`/parent`, `/parent/needs`, `/parent/classes`, `/parent/notifications`, `/parent/account`, và các route tương ứng của gia sư). Màn mở từ một tab (nhu cầu, lớp, form) có nút quay lại riêng, không có thanh tab. Chọn tab thay màn đang xem, nên "Quay lại" không đi qua các tab khác.
+- Tab "Lớp học" của gia sư chưa hiện: frame danh sách lớp chỉ có phía phụ huynh (Đính, #73, 01/12/2026), nên gia sư chưa có màn gốc cho tab này. CL01, CL02 mở từ "Buổi sắp tới" của GS01, GS04 mở từ "Việc cần làm". TBD (Đính): thêm danh sách lớp của gia sư hay cho tab mở GS04.
+- Số chưa đọc trên tab Thông báo đếm thông báo chưa đọc ở trang đầu hộp thư (50 thông báo mới nhất), chung dữ liệu với COM01. Đọc lỗi thì không hiện số.
+- Nút tròn "Lớp học" nổi giữa dock của frame v2 chưa làm: tab "Lớp học" dùng ô như các tab khác. TBD (Đính) nếu cần.
+- Màn "Tài khoản" (`/parent/account`, `/tutor/account`): tiêu đề "Tài khoản", một tờ giấy với mỗi mục một dòng (icon và tên mục, cả dòng là nút cao tối thiểu 48). Không có thanh chọn con. Phụ huynh: "Hồ sơ các con" (PH02), "Bảo mật và phiên" (AUTH06). Gia sư: "Hồ sơ chuyên môn và học phí" (GS02), "Minh chứng và kết quả xác minh" (GS03), "Bảo mật và phiên" (AUTH06). Tên mục lấy từ tiêu đề các màn đã duyệt.
+- Chưa có con: các tab PH01, Tìm gia sư, Lớp học hiện lời nhắc tạo hồ sơ con kèm nút "Thêm hồ sơ con" như đã có; Thông báo và Tài khoản không gắn với con.
+- Bỏ các nút tạm trên PH01 và GS01, cùng `footer` của `QueryScreen` (không màn nào còn dùng).
+
 ## Web quản trị
 Thanh bên trái: "Xác minh gia sư" (AD03). Các mục AD khác ngoài Lát 1 không hiện. Trên cùng: tên người đang đăng nhập, "Đăng xuất". Không có liên kết đăng ký.
 

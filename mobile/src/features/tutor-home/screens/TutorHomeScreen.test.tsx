@@ -62,7 +62,7 @@ function serve({
 }
 
 async function renderHome() {
-  const handlers = { onOpen: jest.fn(), onSecurity: jest.fn(), onNotifications: jest.fn(), onOffers: jest.fn(), onClassSessions: jest.fn(), onOpenOffer: jest.fn() };
+  const handlers = { onOpen: jest.fn(), onNotifications: jest.fn(), onClassSessions: jest.fn(), onOpenOffer: jest.fn() };
   await renderScreen(<TutorHomeScreen {...handlers} now={() => NOW} />, { session: fakeSession("TUTOR") });
   return handlers;
 }
@@ -127,16 +127,9 @@ describe("GS01 Trang chủ gia sư", () => {
     expect(server.unexpected).toEqual([]);
     // "Buổi sắp tới" is on since #14 (Đính, 01/12/2026), with the frame "Chưa có lớp" words.
     expect(await screen.findByText("Chưa có buổi học nào. Buổi sẽ hiện ở đây sau khi bạn chấp nhận đề nghị.")).toBeOnTheScreen();
-    // The offers block stays hidden: besides the empty "Buổi sắp tới" sentence ("…chấp nhận đề nghị."), the only
-    // "Đề nghị" is the temporary way in to GS05 (Đính, #72).
-    expect(screen.queryAllByText("Đề nghị", { exact: false }).map((node) => node.props.children)).toEqual([
-      "Chưa có buổi học nào. Buổi sẽ hiện ở đây sau khi bạn chấp nhận đề nghị.",
-      "Đề nghị nhận lớp",
-    ]);
-    expect(screen.getByRole("button", { name: "Đề nghị nhận lớp" })).toBeOnTheScreen();
-    // The notifications block stays hidden: the only "Thông báo" is the temporary way in to COM01 (#74).
-    expect(screen.queryAllByText("Thông báo", { exact: false })).toHaveLength(1);
-    expect(screen.getByRole("button", { name: "Thông báo" })).toBeOnTheScreen();
+    // No offer waits and nothing is unread: no offer card and no "Thông báo mới".
+    expect(screen.queryByText("Đề nghị nhận lớp mới, Toán 8 đại số")).toBeNull();
+    expect(screen.queryByText("Thông báo mới")).toBeNull();
   });
 
   it("#14 Buổi sắp tới: one line per class in the frame's words, 'Xem lịch dạy' opens CL02 of the nearest", async () => {
@@ -349,7 +342,7 @@ describe("GS01 Trang chủ gia sư", () => {
     expect(screen.getByText("Đề nghị từ phụ huynh sẽ hiện ở đây và trong Thông báo.")).toBeOnTheScreen();
   });
 
-  it("frame Lỗi tải: the shared error with a retry, and AUTH06 still reachable", async () => {
+  it("frame Lỗi tải: the shared error with a retry", async () => {
     // Reads retry twice on 5xx with the default backoff before the error shows (as PH01's test).
     let attempts = 0;
     server = mockApi({
@@ -360,17 +353,10 @@ describe("GS01 Trang chủ gia sư", () => {
       "GET /me/tutor-profile/verification": none,
       "GET /me/tutor-calendar": none,
     });
-    const { onSecurity, onNotifications, onOffers } = await renderHome();
+    await renderHome();
 
+    // GS05, COM01 and AUTH06 stay reachable from the tab bar of the layout (#205, features/navigation).
     expect(await screen.findByText("Không tải được dữ liệu. Kiểm tra kết nối rồi thử lại.", {}, { timeout: 10_000 })).toBeOnTheScreen();
-    await press("Bảo mật");
-    expect(onSecurity).toHaveBeenCalledTimes(1);
-    // The temporary way in to COM01 (#74) stays too, until the tab bar exists (#205).
-    await press("Thông báo");
-    expect(onNotifications).toHaveBeenCalledTimes(1);
-    // The temporary way in to GS05 (Đính, #72), until the tab bar exists (#205).
-    await press("Đề nghị nhận lớp");
-    expect(onOffers).toHaveBeenCalledTimes(1);
     await press("Thử lại");
 
     expect(await screen.findByText("Bước 2")).toBeOnTheScreen();

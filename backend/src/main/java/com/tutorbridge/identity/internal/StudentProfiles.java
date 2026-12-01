@@ -1,5 +1,6 @@
 package com.tutorbridge.identity.internal;
 
+import com.tutorbridge.identity.api.Parties;
 import com.tutorbridge.platform.api.Actor;
 import com.tutorbridge.platform.api.ApiException;
 import com.tutorbridge.platform.api.ApiException.FieldProblem;
@@ -80,12 +81,16 @@ public class StudentProfiles {
         payload.put("shortGoal", shortGoal);
         return transactions.execute(status -> {
             // Verified parents only: an UNVERIFIED account has no session, a LOCKED one is refused here.
-            if (!students.lockActiveParent(actor.accountId())) {
+            if (!students.lockActiveParentToAdd(actor.accountId())) {
                 throw accessUnavailable();
             }
             Receipt receipt = receipts.begin(actor.accountId(), CREATE, key.value(), payload);
             if (receipt.replay()) {
                 return replay(actor, receipt);
+            }
+            // CR-015: at most 10 students. Thrown in the transaction, so the receipt rolls back with it.
+            if (students.countByParent(actor.accountId()) >= Parties.MAX_OWN_STUDENTS) {
+                throw limitReached();
             }
             UUID id = ids.generateId();
             Instant now = clock.instant();
@@ -191,6 +196,12 @@ public class StudentProfiles {
 
     private static ApiException notFound() {
         return new ApiException(HttpStatus.NOT_FOUND, "STUDENT_NOT_FOUND", "Không tìm thấy hồ sơ học sinh.");
+    }
+
+    /** TBD #232 (Đính): the wording is the agent's proposal, recorded in PH02.md. */
+    private static ApiException limitReached() {
+        return new ApiException(HttpStatus.CONFLICT, "STUDENT_LIMIT_REACHED",
+                "Mỗi tài khoản quản lý tối đa 10 hồ sơ con. Bạn đã có đủ 10 hồ sơ.");
     }
 
     private static ApiException accessUnavailable() {

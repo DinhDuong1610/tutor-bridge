@@ -67,7 +67,7 @@ class PartiesTest extends IntegrationTest {
     }
 
     @Test
-    void Q6_INV_81_fifty_students_are_read_and_more_are_refused_rather_than_cut_short() {
+    void Q6_INV_81_CR_015_ten_students_are_read_and_more_are_refused_rather_than_cut_short() {
         UUID parent = newAccount();
         for (int i = 0; i < Parties.MAX_OWN_STUDENTS; i++) {
             student(parent);

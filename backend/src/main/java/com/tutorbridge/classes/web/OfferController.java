@@ -51,9 +51,12 @@ class OfferController {
         }
     }
 
-    /** {@code ReasonInput}; the service refuses {@code reason} for now (#18 Q4, #231). */
-    record ReasonInput(@NotNull @Pattern(regexp = "NOT_AVAILABLE|DECLINED|PARENT_CANCELLED|OTHER") String reasonCode,
-            @Size(max = 500) String reason) {}
+    /**
+     * {@code ReasonInput}: the code only. Free text was dropped from the contract (Đính, #231): before an
+     * agreement it may carry contacts (BR07). A body that still sends {@code reason} is an unknown property,
+     * refused as any other (422).
+     */
+    record ReasonInput(@NotNull @Pattern(regexp = "NOT_AVAILABLE|DECLINED|PARENT_CANCELLED|OTHER") String reasonCode) {}
 
     private final OfferService offers;
 
@@ -94,7 +97,7 @@ class OfferController {
     private ResponseEntity<OfferService.Offer> respond(Actor actor, OfferService.Response response, UUID offerId,
             IdempotencyKey key, WritePrecondition.Expected expected, ReasonInput input) {
         return written(HttpStatus.OK,
-                offers.respond(actor, response, offerId, key, expected, input.reasonCode(), input.reason() != null));
+                offers.respond(actor, response, offerId, key, expected, input.reasonCode()));
     }
 
     private static ResponseEntity<OfferService.Offer> withEtag(HttpStatus status, OfferService.Offer offer) {

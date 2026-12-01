@@ -141,7 +141,8 @@ class OfferRespondHttpTest extends HttpTest {
         }
         fx.respond(tutorOf(s), "reject", offer, UUID.randomUUID().toString(), "\"1\"",
                         "{\"reasonCode\":\"OTHER\",\"reason\":\"Bận việc riêng.\"}")
-                .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.fields[0].path").value("reason"));
+                // #231: reason left the contract, so it is an unknown property like any other.
+                .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
         fx.respond(tutorOf(s), "reject", offer, UUID.randomUUID().toString(), "\"1\"", reason("SOMETHING"))
                 .andExpect(status().isUnprocessableContent());
 

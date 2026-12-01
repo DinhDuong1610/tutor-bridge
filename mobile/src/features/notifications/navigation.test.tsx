@@ -27,7 +27,7 @@ describe("COM01 routes", () => {
   beforeEach(() => clearStore());
   afterEach(() => server.restore());
 
-  it("opens the parent's inbox from PH01 (temporary way in until #205)", async () => {
+  it("opens the parent's inbox from the Thông báo tab (#205)", async () => {
     server = mockApi({
       "GET /students": () => json(200, { items: [], nextCursor: null }),
       "GET /me/notifications": () => json(200, INBOX),
@@ -35,7 +35,7 @@ describe("COM01 routes", () => {
     storeSession(fakeSession("PARENT"));
     await renderRouter("./src/app", { initialUrl: "/parent" });
 
-    await act(async () => fireEvent.press(await screen.findByRole("button", { name: "Thông báo" })));
+    await act(async () => fireEvent.press(await screen.findByRole("tab", { name: /^Thông báo/ })));
 
     expect(screen).toHavePathname("/parent/notifications");
     expect(await screen.findByText("Lớp học đã được chốt")).toBeOnTheScreen();
@@ -218,7 +218,10 @@ describe("COM01 routes", () => {
     storeSession(fakeSession("TUTOR"));
     await renderRouter("./src/app", { initialUrl: "/parent/notifications" });
 
-    await waitFor(() => expect(screen).not.toHavePathname("/parent/notifications"));
-    expect(server.requests.filter((r) => r.url.includes("/me/notifications"))).toHaveLength(0);
+    await waitFor(() => expect(screen).toHavePathname("/tutor"));
+    // The parent's area never mounts: the only inbox read is the tutor tab bar's badge (#205).
+    expect(screen.queryByText("Hộp thông báo")).toBeNull();
+    expect(screen.queryByRole("tab", { name: "Tìm gia sư" })).toBeNull();
+    expect(server.requests.filter((r) => r.url.includes("/me/notifications")).length).toBeLessThanOrEqual(1);
   });
 });

@@ -27,9 +27,9 @@ describe("GS01 with the session", () => {
     });
     storeSession(fakeSession("TUTOR"));
     await renderRouter("./src/app", { initialUrl: "/tutor" });
-    // The profile, verification and calendar reads, and GS01's own lists of classes and offers; "Thông báo mới"
-    // reads only once the home has loaded.
-    await waitFor(() => expect(server.requests).toHaveLength(5));
+    // The profile, verification and calendar reads, GS01's own lists of classes and offers, and the inbox for the
+    // tab bar's badge (#205).
+    await waitFor(() => expect(server.requests).toHaveLength(6));
 
     answerVerification(problem(401, "AUTHENTICATION_REQUIRED", "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."));
 

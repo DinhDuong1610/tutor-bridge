@@ -10,9 +10,7 @@ export default function TutorHomeRoute() {
   return (
     <TutorHomeScreen
       onOpen={(target) => router.push(ROUTES[target])}
-      onSecurity={() => router.push("/tutor/security")}
       onNotifications={() => router.push("/tutor/notifications")}
-      onOffers={() => router.push("/tutor/offers")}
       onClassSessions={(classId) => router.push({ pathname: "/tutor/classes/[classId]/sessions", params: { classId } })}
       onOpenOffer={(offerId) => router.push({ pathname: "/tutor/offers/[offerId]", params: { offerId } })}
     />

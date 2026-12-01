@@ -35,12 +35,9 @@ async function renderHome(now?: Date) {
   const handlers = {
     onAddStudent: jest.fn(),
     onManageStudents: jest.fn(),
-    onSecurity: jest.fn(),
-    onNeeds: jest.fn(),
     onCreateNeed: jest.fn(),
     onContinueNeed: jest.fn(),
     onNotifications: jest.fn(),
-    onClasses: jest.fn(),
     onClassSessions: jest.fn(),
     onOpenOffer: jest.fn(),
   };
@@ -613,60 +610,6 @@ describe("PH01 Trang chủ phụ huynh", () => {
     await act(async () => fireEvent.press(screen.getByRole("button", { name: "Thêm hồ sơ con" })));
     expect(onAddStudent).toHaveBeenCalledTimes(1);
   });
-
-  it("keeps the temporary way in to AUTH06 until the Account tab exists", async () => {
-    server = serve({ "GET /students": () => page([MINH]) });
-    const { onSecurity } = await renderHome();
-    await screen.findByText("Minh An, lớp 8");
-
-    await act(async () => fireEvent.press(screen.getByRole("button", { name: "Bảo mật" })));
-
-    expect(onSecurity).toHaveBeenCalledTimes(1);
-  });
-
-  it("has a temporary way in to PH03 until the tab bar exists (#70 PR 2 Q4)", async () => {
-    server = serve({ "GET /students": () => page([MINH]) });
-    const { onNeeds } = await renderHome();
-    await screen.findByText("Minh An, lớp 8");
-
-    await act(async () => fireEvent.press(screen.getByRole("button", { name: "Tìm gia sư" })));
-
-    expect(onNeeds).toHaveBeenCalledTimes(1);
-  });
-
-  it("has a temporary way in to COM01 until the tab bar exists (#74, #205)", async () => {
-    server = serve({ "GET /students": () => page([MINH]) });
-    const { onNotifications, onSecurity } = await renderHome();
-    await screen.findByText("Minh An, lớp 8");
-
-    await act(async () => fireEvent.press(screen.getByRole("button", { name: "Thông báo" })));
-
-    expect(onNotifications).toHaveBeenCalledTimes(1);
-    expect(onSecurity).not.toHaveBeenCalled();
-  });
-
-  it("has a temporary way in to the class list until the tab bar exists (#73, #205)", async () => {
-    server = serve({ "GET /students": () => page([MINH]) });
-    const { onClasses, onNotifications } = await renderHome();
-    await screen.findByText("Minh An, lớp 8");
-
-    await act(async () => fireEvent.press(screen.getByRole("button", { name: "Lớp học" })));
-
-    expect(onClasses).toHaveBeenCalledTimes(1);
-    expect(onNotifications).not.toHaveBeenCalled();
-  });
-
-  it("keeps the way in to AUTH06 while the list is loading and after it fails (Codex, #192)", async () => {
-    // Without it a parent whose first read fails could not change the password or sign out from PH01.
-    server = serve({ "GET /students": () => problem(503, "UNAVAILABLE", "Dịch vụ tạm thời không sẵn sàng.") });
-    const { onSecurity } = await renderHome();
-    expect(screen.getByRole("button", { name: "Bảo mật" })).toBeOnTheScreen(); // still loading
-
-    await screen.findByText("Không tải được dữ liệu. Kiểm tra kết nối rồi thử lại.", {}, { timeout: 10_000 });
-    await act(async () => fireEvent.press(screen.getByRole("button", { name: "Bảo mật" })));
-
-    expect(onSecurity).toHaveBeenCalledTimes(1);
-  }, 15_000);
 
   it("shows the load error with a retry that reads the list again", async () => {
     // Reads retry twice on 5xx with the default backoff before the error shows (same as PH02's test).

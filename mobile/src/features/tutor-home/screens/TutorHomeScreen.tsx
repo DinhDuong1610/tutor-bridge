@@ -2,7 +2,6 @@
 // TB-14b: hồ sơ, xác minh, lịch rảnh. #14: buổi sắp tới, đề nghị đang chờ trong "Việc cần làm" và "Thông báo
 // mới" (Đính, 01/12/2026); thanh tab ở #205.
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { Button } from "@/shared/ui/Button";
 import { Icon } from "@/shared/ui/Icon";
 import { PaperCard } from "@/shared/ui/PaperCard";
 import { QueryScreen } from "@/shared/ui/QueryScreen";
@@ -18,12 +17,8 @@ import { deriveTutorHome, type TaskTarget, type Visibility } from "../derive";
 
 type Props = {
   onOpen: (target: TaskTarget) => void;
-  /** Temporary way in to AUTH06 until the Account tab exists (#205), as on PH01. */
-  onSecurity: () => void;
-  /** Temporary way in to COM01 until the tab bar exists (#205), as on PH01. */
+  /** COM01, from "Xem tất cả thông báo" of "Thông báo mới" (#14 Q2). */
   onNotifications: () => void;
-  /** Temporary way in to GS05 until #205 adds the tab bar (Đính, #72). */
-  onOffers: () => void;
   /** CL02 of a class, from "Buổi sắp tới" (Đính, #14 Q1, 01/12/2026). */
   onClassSessions: (classId: string) => void;
   /** GS05 for a received offer, from "Việc cần làm" (#14 Q2). */
@@ -34,9 +29,7 @@ type Props = {
 
 export function TutorHomeScreen({
   onOpen,
-  onSecurity,
   onNotifications,
-  onOffers,
   onClassSessions,
   onOpenOffer,
   now = () => new Date(),
@@ -53,13 +46,7 @@ export function TutorHomeScreen({
     <QueryScreen
       title="Tổng quan"
       query={home}
-      footer={
-        <View style={styles.footer}>
-          <Button variant="secondary" title="Đề nghị nhận lớp" onPress={onOffers} />
-          <Button variant="secondary" title="Thông báo" onPress={onNotifications} />
-          <Button variant="secondary" title="Bảo mật" onPress={onSecurity} />
-        </View>
-      }
+      // The tab bar (#205) replaces the temporary buttons to GS05, COM01 and AUTH06.
     >
       {(data) => {
         const { tasks, visibility, visibilityFirst } = deriveTutorHome(data, now());
@@ -117,7 +104,6 @@ function Listing({ visibility }: { visibility: Visibility }) {
 
 const styles = StyleSheet.create({
   content: { gap: spacing.lg, paddingBottom: spacing.md },
-  footer: { gap: spacing.sm },
   greeting: { ...typography.heading, color: colors.text },
   section: { gap: spacing.sm },
   // v2 verified pill, as GS02 (Figma 166:3172): icon and words on successSurface (success 5.79:1 on it).

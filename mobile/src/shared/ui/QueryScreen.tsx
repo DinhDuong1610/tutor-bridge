@@ -31,11 +31,6 @@ type Props<T> = {
    * argument. The empty state still shows the warning on top.
    */
   placesStaleNotice?: boolean;
-  /**
-   * Shown below the body in every state, including loading and a failed first read. For ways out
-   * that must not depend on the data, such as PH01's temporary "Bảo mật" until the Account tab exists.
-   */
-  footer?: ReactNode;
   children: (data: T, staleNotice: ReactNode) => ReactNode;
 };
 
@@ -44,7 +39,7 @@ type Props<T> = {
  * FR-37): loading, empty, system error with retry, lost access, not found, and stale data after a
  * failed refresh. A 401 is handled by the session (M3), so nothing is shown for it here.
  */
-export function QueryScreen<T>({ title, onBack, query, empty, placesStaleNotice, footer, children }: Props<T>) {
+export function QueryScreen<T>({ title, onBack, query, empty, placesStaleNotice, children }: Props<T>) {
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.container}>
@@ -52,7 +47,6 @@ export function QueryScreen<T>({ title, onBack, query, empty, placesStaleNotice,
         <QueryBody query={query} empty={empty} placesStaleNotice={placesStaleNotice}>
           {children}
         </QueryBody>
-        {footer}
       </View>
     </SafeAreaView>
   );
@@ -62,7 +56,7 @@ export function QueryScreen<T>({ title, onBack, query, empty, placesStaleNotice,
  * The states of `QueryScreen` without its frame, for a second query inside a screen, such as PH03's
  * needs below the child switcher, whose approved frames keep the switcher while the needs load or fail.
  */
-export function QueryBody<T>({ query, empty, placesStaleNotice, children }: Omit<Props<T>, "title" | "onBack" | "footer">) {
+export function QueryBody<T>({ query, empty, placesStaleNotice, children }: Omit<Props<T>, "title" | "onBack">) {
   if (query.isPending) {
     return (
       <View style={styles.center} accessibilityLiveRegion="polite">

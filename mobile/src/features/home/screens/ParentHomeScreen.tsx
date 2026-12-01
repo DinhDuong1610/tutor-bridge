@@ -18,18 +18,12 @@ import { colors, spacing, typography } from "@/shared/ui/theme";
 type Props = {
   onAddStudent: () => void;
   onManageStudents: () => void;
-  /** Temporary way in to AUTH06 until the Account tab exists (#119); goes with the tab bar. */
-  onSecurity: () => void;
-  /** Temporary way in to PH03 until the "Tìm gia sư" tab exists (#205); goes with the tab bar (Huy, #70 PR 2 Q4). */
-  onNeeds: () => void;
   /** PH04 for a new need of the child being viewed (PH01 "Con chưa có nhu cầu"). */
   onCreateNeed: () => void;
   /** PH04 for the child's draft (PH01 "Nhu cầu nháp", "Tiếp tục nhập"). */
   onContinueNeed: (needId: string) => void;
-  /** Temporary way in to COM01 until the tab bar exists (#205); goes with the tab bar. */
+  /** COM01, from "Xem tất cả thông báo" of "Thông báo mới" (#14 Q2). */
   onNotifications: () => void;
-  /** Temporary way in to the class list until the tab bar exists (#205); goes with the tab bar (Đính, #73, 01/12/2026). */
-  onClasses: () => void;
   /** CL02 of a class, from "Buổi sắp tới" (Đính, #14 Q1, 01/12/2026). */
   onClassSessions: (classId: string) => void;
   /** PH09's offer screen, from a waiting offer in "Việc đang chờ" (#14 Q2). */
@@ -43,10 +37,7 @@ type StudentItem = { id: string; displayName: string; grade: number };
 export function ParentHomeScreen({
   onAddStudent,
   onManageStudents,
-  onSecurity,
-  onNeeds,
   onNotifications,
-  onClasses,
   onClassSessions,
   onOpenOffer,
   now,
@@ -60,16 +51,8 @@ export function ParentHomeScreen({
       title="Tổng quan"
       query={students}
       placesStaleNotice
-      // Outside the data so it stays while the list loads or fails (Codex review of #192): the
-      // parent can still change the password or sign out.
-      footer={
-        <View style={styles.footer}>
-          <Button variant="secondary" title="Tìm gia sư" onPress={onNeeds} />
-          <Button variant="secondary" title="Lớp học" onPress={onClasses} />
-          <Button variant="secondary" title="Thông báo" onPress={onNotifications} />
-          <Button variant="secondary" title="Bảo mật" onPress={onSecurity} />
-        </View>
-      }
+      // The tab bar (#205) replaces the temporary buttons; it is outside the data, so the parent still reaches
+      // Tài khoản while the list loads or fails (Codex review of #192).
     >
       {(data, staleNotice) => (
         <Home
@@ -103,7 +86,7 @@ function Home({
   onOpenOffer,
   onNotifications,
   now,
-}: Omit<Props, "onSecurity" | "onNeeds" | "onClasses"> & { items: StudentItem[]; staleNotice: ReactNode }) {
+}: Props & { items: StudentItem[]; staleNotice: ReactNode }) {
   const { selected, select } = useSelectedStudent(items);
 
   if (!selected) {
@@ -186,7 +169,6 @@ function ChildHome({
 
 const styles = StyleSheet.create({
   content: { gap: spacing.lg, paddingBottom: spacing.md },
-  footer: { gap: spacing.sm },
   // Undoes the horizontal padding of QueryScreen for this scroll view only.
   edgeToEdge: { marginHorizontal: -spacing.md },
   padded: { paddingHorizontal: spacing.md },

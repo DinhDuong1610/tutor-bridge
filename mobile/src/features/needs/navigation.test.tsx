@@ -70,12 +70,12 @@ const press = (name: string) => act(async () => fireEvent.press(screen.getByRole
 
 // Uses the real route tree in src/app. Targets not built yet show ComingSoon (#70 Q1).
 describe("PH03 routes", () => {
-  it("opens PH03 from the temporary button on PH01 (#70 PR 2 Q4)", async () => {
+  it("opens PH03 from the Tìm gia sư tab (#205)", async () => {
     serve([CONFIRMED]);
     await renderRouter("./src/app", { initialUrl: "/parent" });
     await screen.findByRole("button", { name: "Đổi con. Đang xem Minh An, lớp 8" });
 
-    await press("Tìm gia sư");
+    await act(async () => fireEvent.press(screen.getByRole("tab", { name: "Tìm gia sư" })));
 
     expect(await screen.findByText("Toán 8: hằng đẳng thức và phân thức")).toBeOnTheScreen();
     expect(screen).toHavePathname("/parent/needs");

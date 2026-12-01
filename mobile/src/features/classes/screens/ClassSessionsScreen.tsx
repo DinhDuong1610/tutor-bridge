@@ -34,8 +34,7 @@ type Props = {
   onBack: () => void;
   /**
    * The parent chose another child in the switcher: the choice is kept and the screen leaves, since the class
-   * belongs to one child (Đính, #260 review, 28/11/2026). TBD: that child's class list once listClasses
-   * exists (#97).
+   * belongs to one child (Đính, #260 review, 28/11/2026); the parent route opens that child's class list.
    */
   onOtherChild?: () => void;
   /** "Quản lý hồ sơ các con" in the switcher: PH02. Not a way back (Đính, #260 review). */

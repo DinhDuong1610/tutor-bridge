@@ -1,10 +1,10 @@
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { api } from "@/shared/api/client";
 import { call } from "@/shared/api/errors";
 import type { QueryState } from "@/shared/ui/QueryScreen";
 import type { Session } from "./weeks";
 
-const PAGE_LIMIT = 50; // maxItems of SessionPage
+const PAGE_LIMIT = 50; // maxItems of SessionPage and ClassPage
 // A class in Lát 1 has one cycle of at most 12 sessions (BR04), so one page holds them all. The cap
 // keeps a server that kept sending cursors from looping forever.
 const MAX_PAGES = 10;
@@ -17,6 +17,26 @@ export function useClass(classId: string) {
   return useQuery({
     queryKey: classKey(classId),
     queryFn: () => call(api.GET("/classes/{classId}", { params: { path: { classId } } })),
+  });
+}
+
+export const classListKey = (studentId: string) => ["classes", "list", studentId] as const;
+
+/**
+ * listClasses for one child (OP-27): newest class first, each with its next session. A parent always sends
+ * the child (a child of another family answers 404); the next page loads on "Xem thêm".
+ */
+export function useClassList(studentId: string) {
+  return useInfiniteQuery({
+    queryKey: classListKey(studentId),
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) =>
+      call(
+        api.GET("/me/classes", {
+          params: { query: { studentId, limit: PAGE_LIMIT, ...(pageParam ? { cursor: pageParam } : {}) } },
+        }),
+      ),
+    getNextPageParam: (page) => page.nextCursor,
   });
 }
 

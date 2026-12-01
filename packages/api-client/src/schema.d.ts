@@ -2531,7 +2531,6 @@ export interface components {
         ReasonInput: {
             /** @enum {string} */
             reasonCode: "NOT_AVAILABLE" | "DECLINED" | "PARENT_CANCELLED" | "OTHER";
-            reason?: string;
         };
         Class: {
             /** Format: uuid */

@@ -1,10 +1,11 @@
 // PH01 Trang chủ phụ huynh (UC02, FR-03). Thiết kế: docs/design/ui/screens/PH01.md
 // TB-14a: thanh chọn con (listStudents). #70: khối nhu cầu (Đính, 22/11/2026). #14: buổi sắp tới và số lớp đang
-// học trong bảng chọn con (Đính, 01/12/2026). Khối đề nghị và thông báo làm ở PR sau của #14.
+// học trong bảng chọn con, đề nghị đang chờ trong "Việc đang chờ" và "Thông báo mới" (Đính, 01/12/2026).
 import type { ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useActiveClassCounts, useAllClasses } from "@/features/classes/api";
 import { UpcomingSessions } from "@/features/classes/components/UpcomingSessions";
+import { HomeNotifications } from "@/features/notifications/components/HomeNotifications";
 import { useStudents } from "@/features/students/api";
 import { HomeNeeds } from "@/features/needs/components/HomeNeeds";
 import { studentChoices, useSelectedStudent } from "@/features/students/selection";
@@ -31,6 +32,10 @@ type Props = {
   onClasses: () => void;
   /** CL02 of a class, from "Buổi sắp tới" (Đính, #14 Q1, 01/12/2026). */
   onClassSessions: (classId: string) => void;
+  /** PH09's offer screen, from a waiting offer in "Việc đang chờ" (#14 Q2). */
+  onOpenOffer: (offerId: string) => void;
+  /** For tests; "còn 2 ngày" counts from the device clock otherwise. */
+  now?: Date;
 };
 
 type StudentItem = { id: string; displayName: string; grade: number };
@@ -43,6 +48,8 @@ export function ParentHomeScreen({
   onNotifications,
   onClasses,
   onClassSessions,
+  onOpenOffer,
+  now,
   onCreateNeed,
   onContinueNeed,
 }: Props) {
@@ -76,6 +83,9 @@ export function ParentHomeScreen({
           onCreateNeed={onCreateNeed}
           onContinueNeed={onContinueNeed}
           onClassSessions={onClassSessions}
+          onOpenOffer={onOpenOffer}
+          onNotifications={onNotifications}
+          now={now}
         />
       )}
     </QueryScreen>
@@ -90,7 +100,10 @@ function Home({
   onCreateNeed,
   onContinueNeed,
   onClassSessions,
-}: Omit<Props, "onSecurity" | "onNeeds" | "onNotifications" | "onClasses"> & { items: StudentItem[]; staleNotice: ReactNode }) {
+  onOpenOffer,
+  onNotifications,
+  now,
+}: Omit<Props, "onSecurity" | "onNeeds" | "onClasses"> & { items: StudentItem[]; staleNotice: ReactNode }) {
   const { selected, select } = useSelectedStudent(items);
 
   if (!selected) {
@@ -115,6 +128,9 @@ function Home({
       onCreateNeed={onCreateNeed}
       onContinueNeed={onContinueNeed}
       onClassSessions={onClassSessions}
+      onOpenOffer={onOpenOffer}
+      onNotifications={onNotifications}
+      now={now}
     />
   );
 }
@@ -128,7 +144,10 @@ function ChildHome({
   onCreateNeed,
   onContinueNeed,
   onClassSessions,
-}: Pick<Props, "onManageStudents" | "onCreateNeed" | "onContinueNeed" | "onClassSessions"> & {
+  onOpenOffer,
+  onNotifications,
+  now,
+}: Pick<Props, "onManageStudents" | "onCreateNeed" | "onContinueNeed" | "onClassSessions" | "onOpenOffer" | "onNotifications" | "now"> & {
   items: StudentItem[];
   selected: StudentItem;
   select: (studentId: string) => void;
@@ -148,7 +167,18 @@ function ChildHome({
         <UpcomingSessions key={selected.id} role="PARENT" childName={selected.displayName} query={classes} onSessions={onClassSessions} />
       </View>
       <View style={styles.padded}>
-        <HomeNeeds key={selected.id} student={selected} onCreateNeed={onCreateNeed} onContinueNeed={onContinueNeed} />
+        <HomeNeeds
+          key={selected.id}
+          student={selected}
+          onCreateNeed={onCreateNeed}
+          onContinueNeed={onContinueNeed}
+          onOpenOffer={onOpenOffer}
+          now={now}
+        />
+      </View>
+      <View style={styles.padded}>
+        {/* Frame 18:2: last, after "Việc đang chờ". The inbox is the parent's, not the child's. */}
+        <HomeNotifications role="PARENT" onNotifications={onNotifications} />
       </View>
     </ScrollView>
   );

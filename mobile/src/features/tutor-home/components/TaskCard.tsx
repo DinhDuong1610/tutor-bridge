@@ -1,4 +1,7 @@
+import { formatDateTime } from "@tutorbridge/shared";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import type { Offer } from "@/features/offers/api";
+import { remaining, termsLine } from "@/features/offers/status";
 import { Icon, type IconName } from "@/shared/ui/Icon";
 import { colors, minTouchSize, radius, shadows, spacing, typography } from "@/shared/ui/theme";
 import type { Task, TaskTarget } from "../derive";
@@ -42,6 +45,38 @@ export function TaskCard({ task, onOpen }: { task: Task; onOpen: (target: TaskTa
         <Text style={styles.body}>{`Lý do: ${task.reason}`}</Text>
       ) : null}
       {"action" in task ? <TextAction title={task.action} onPress={() => onOpen(task.target)} /> : null}
+    </View>
+  );
+}
+
+/**
+ * A received offer waiting for the tutor, first in "Việc cần làm" (GS01 frame "Đang nhận lớp", Đính, #14 Q2,
+ * 01/12/2026). No student name: an offer carries none before the class (OP-25).
+ */
+export function OfferTaskCard({ offer, now, onOpen }: { offer: Offer; now: Date; onOpen: (offerId: string) => void }) {
+  return (
+    <View style={styles.card}>
+      <View style={[styles.chip, { backgroundColor: colors.infoSurface }]}>
+        <Icon name="schedule" color={colors.info} size={16} />
+        <Text style={[styles.chipText, { color: colors.info }]}>Đề nghị đang chờ bạn</Text>
+      </View>
+      <Text style={styles.title}>Đề nghị nhận lớp mới, Toán 8 đại số</Text>
+      <Text style={styles.body}>{`${termsLine(offer)}. Hết hạn lúc ${formatDateTime(offer.expiresAt)} (${remaining(offer.expiresAt, now)}).`}</Text>
+      <TextAction title="Xem đề nghị" onPress={() => onOpen(offer.id)} />
+    </View>
+  );
+}
+
+/** GS01 frame "Chưa có lớp": nothing to do and no offer waiting. */
+export function NoTaskCard() {
+  return (
+    <View style={styles.card}>
+      <View style={[styles.chip, { backgroundColor: colors.successSurface }]}>
+        <Icon name="check_circle" color={colors.success} size={16} />
+        <Text style={[styles.chipText, { color: colors.success }]}>Không có việc chờ</Text>
+      </View>
+      <Text style={styles.title}>Chưa có đề nghị mới</Text>
+      <Text style={styles.body}>Đề nghị từ phụ huynh sẽ hiện ở đây và trong Thông báo.</Text>
     </View>
   );
 }

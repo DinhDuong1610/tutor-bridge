@@ -262,6 +262,9 @@ describe("PH02 routes", () => {
       "GET /me/tutor-profile/verification": none,
       "GET /me/tutor-calendar": none,
       "GET /me/classes": () => json(200, { items: [], nextCursor: null }),
+      // GS01's offers in "Việc cần làm" and "Thông báo mới" (#14 Q2).
+      "GET /me/offers": () => json(200, { items: [], nextCursor: null }),
+      "GET /me/notifications": () => json(200, { items: [], nextCursor: null }),
     });
     clearStore();
     storeSession(fakeSession("TUTOR"));
@@ -272,7 +275,14 @@ describe("PH02 routes", () => {
     expect(screen).toHavePathname("/tutor");
     // Only the tutor home's own reads: nothing of PH02 (listStudents) is requested.
     const paths = server.requests.map((request) => new URL(request.url).pathname).sort();
-    expect(paths).toEqual(["/api/v1/me/classes", "/api/v1/me/tutor-calendar", "/api/v1/me/tutor-profile", "/api/v1/me/tutor-profile/verification"]);
+    expect(paths).toEqual([
+      "/api/v1/me/classes",
+      "/api/v1/me/notifications",
+      "/api/v1/me/offers",
+      "/api/v1/me/tutor-calendar",
+      "/api/v1/me/tutor-profile",
+      "/api/v1/me/tutor-profile/verification",
+    ]);
     expect(server.unexpected).toEqual([]);
   });
 });

@@ -140,6 +140,9 @@ describe("PH03 routes", () => {
       "GET /me/tutor-calendar": none,
       // GS01's "Buổi sắp tới" (#14).
       "GET /me/classes": () => json(200, { items: [], nextCursor: null }),
+      // GS01's offers in "Việc cần làm" and "Thông báo mới" (#14 Q2).
+      "GET /me/offers": () => json(200, { items: [], nextCursor: null }),
+      "GET /me/notifications": () => json(200, { items: [], nextCursor: null }),
     });
     clearStore();
     storeSession(fakeSession("TUTOR"));
@@ -148,8 +151,9 @@ describe("PH03 routes", () => {
 
     expect(await screen.findByText("Bước 1")).toBeOnTheScreen();
     expect(screen).toHavePathname("/tutor");
-    // Nothing of PH03 (listNeeds, listOffers) is requested.
-    expect(server.requests.some((request) => /needs|offers/.test(request.url))).toBe(false);
+    // Nothing of PH03 (listNeeds) is requested; listOffers is GS01's own read of received offers (#14).
+    expect(server.requests.some((request) => /needs/.test(request.url))).toBe(false);
+    expect(server.requests.filter((request) => /offers/.test(request.url))).toHaveLength(1);
     expect(server.unexpected).toEqual([]);
   });
 });

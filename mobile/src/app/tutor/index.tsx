@@ -14,6 +14,7 @@ export default function TutorHomeRoute() {
       onNotifications={() => router.push("/tutor/notifications")}
       onOffers={() => router.push("/tutor/offers")}
       onClassSessions={(classId) => router.push({ pathname: "/tutor/classes/[classId]/sessions", params: { classId } })}
+      onOpenOffer={(offerId) => router.push({ pathname: "/tutor/offers/[offerId]", params: { offerId } })}
     />
   );
 }

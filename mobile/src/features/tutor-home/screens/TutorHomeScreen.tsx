@@ -1,6 +1,6 @@
 // GS01 Trang chủ gia sư (UC03, UC07; FR-05). Thiết kế: docs/design/ui/screens/GS01.md, v2 (Đính, 17/11/2026).
-// TB-14b: hồ sơ, xác minh, lịch rảnh. #14: buổi sắp tới (Đính, 01/12/2026). Khối đề nghị, thông báo làm ở PR
-// sau của #14; thanh tab ở #205.
+// TB-14b: hồ sơ, xác minh, lịch rảnh. #14: buổi sắp tới, đề nghị đang chờ trong "Việc cần làm" và "Thông báo
+// mới" (Đính, 01/12/2026); thanh tab ở #205.
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { Button } from "@/shared/ui/Button";
 import { Icon } from "@/shared/ui/Icon";
@@ -10,8 +10,10 @@ import { SectionHeader } from "@/shared/ui/SectionHeader";
 import { colors, radius, spacing, typography } from "@/shared/ui/theme";
 import { useAllClasses } from "@/features/classes/api";
 import { UpcomingSessions } from "@/features/classes/components/UpcomingSessions";
+import { HomeNotifications } from "@/features/notifications/components/HomeNotifications";
+import { useReceivedOffers } from "@/features/offers/api";
 import { useTutorHome } from "../api";
-import { TaskCard } from "../components/TaskCard";
+import { NoTaskCard, OfferTaskCard, TaskCard } from "../components/TaskCard";
 import { deriveTutorHome, type TaskTarget, type Visibility } from "../derive";
 
 type Props = {
@@ -24,14 +26,29 @@ type Props = {
   onOffers: () => void;
   /** CL02 of a class, from "Buổi sắp tới" (Đính, #14 Q1, 01/12/2026). */
   onClassSessions: (classId: string) => void;
+  /** GS05 for a received offer, from "Việc cần làm" (#14 Q2). */
+  onOpenOffer: (offerId: string) => void;
   /** For tests; the screen uses the device clock otherwise. */
   now?: () => Date;
 };
 
-export function TutorHomeScreen({ onOpen, onSecurity, onNotifications, onOffers, onClassSessions, now = () => new Date() }: Props) {
+export function TutorHomeScreen({
+  onOpen,
+  onSecurity,
+  onNotifications,
+  onOffers,
+  onClassSessions,
+  onOpenOffer,
+  now = () => new Date(),
+}: Props) {
   const home = useTutorHome();
   // Its own read: a failure shows in the block only, the rest of the home stays.
   const classes = useAllClasses(null);
+  // Offers waiting for the tutor, soonest deadline first. A read that fails, even after an earlier one loaded,
+  // leaves them out (Đính, #14 review; INV-06 after a 403); GS05 shows the errors.
+  const offersRead = useReceivedOffers();
+  const received = offersRead.isError ? undefined : offersRead.offers;
+  const waiting = (received ?? []).filter((offer) => offer.state === "PENDING").sort((a, b) => a.expiresAt.localeCompare(b.expiresAt));
   return (
     <QueryScreen
       title="Tổng quan"
@@ -52,17 +69,25 @@ export function TutorHomeScreen({ onOpen, onSecurity, onNotifications, onOffers,
             {/* No API returns the tutor's own name yet (TB-14 Q2), so the greeting is the one PH01 uses. */}
             <Text style={styles.greeting}>Chào bạn</Text>
             {visibilityFirst ? listing : null}
-            {tasks.length > 0 ? (
+            {tasks.length > 0 || waiting.length > 0 || received !== undefined ? (
               <View style={styles.section}>
                 {/* v2 ruled section heading (Figma 90:580, #278). */}
                 <SectionHeader title="Việc cần làm" />
+                {/* Frame "Dữ liệu xấu nhất": the offers first, then the steps. */}
+                {waiting.map((offer) => (
+                  <OfferTaskCard key={offer.id} offer={offer} now={now()} onOpen={onOpenOffer} />
+                ))}
                 {tasks.map((task) => (
                   <TaskCard key={`${task.kind}-${task.title}`} task={task} onOpen={onOpen} />
                 ))}
+                {/* Frame "Chưa có lớp", once the offers are known to hold none. */}
+                {tasks.length === 0 && waiting.length === 0 ? <NoTaskCard /> : null}
               </View>
             ) : null}
             {/* Figma 23:618: after "Việc cần làm", before "Hồ sơ khi phụ huynh tìm". */}
             <UpcomingSessions role="TUTOR" query={classes} onSessions={onClassSessions} />
+            {/* No GS01 frame draws it; placed as on PH01, after the sessions (Đính, #14 Q2). */}
+            <HomeNotifications role="TUTOR" onNotifications={onNotifications} />
             {visibilityFirst ? null : listing}
           </ScrollView>
         );

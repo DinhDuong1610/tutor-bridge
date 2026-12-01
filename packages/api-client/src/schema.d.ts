@@ -19,7 +19,7 @@ export interface paths {
         put?: never;
         /**
          * createStudent
-         * @description owner from principal; Idempotency-Key; one owner; no client owner accepted
+         * @description owner from principal; Idempotency-Key; one owner; no client owner accepted. CR-015 (#232): a parent has at most 10 students; the 11th answers 409 STUDENT_LIMIT_REACHED and creates nothing.
          */
         post: operations["createStudent"];
         delete?: never;

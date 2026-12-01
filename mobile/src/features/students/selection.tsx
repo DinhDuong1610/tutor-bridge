@@ -29,12 +29,19 @@ export function useSelectedStudent<T extends { id: string }>(students: readonly 
 }
 
 /** The switcher's choices for the parent's children, as PH01 shows them. */
-export function studentChoices(students: readonly { id: string; displayName: string; grade: number }[]): StudentChoice[] {
-  return students.map((student) => ({
-    id: student.id,
-    name: student.displayName,
-    label: `${student.displayName}, lớp ${student.grade}`,
-    // The approved sheet also counts classes and offers; those APIs are not merged yet (TBD in handoff TB-14).
-    detail: `Lớp ${student.grade}.`,
-  }));
+export function studentChoices(
+  students: readonly { id: string; displayName: string; grade: number }[],
+  /** PH01 only: ACTIVE classes per child. The sheet counts classes, not offers (Đính, #14 Q3, 01/12/2026). */
+  activeClasses?: ReadonlyMap<string, number>,
+): StudentChoice[] {
+  return students.map((student) => {
+    const count = activeClasses?.get(student.id) ?? 0;
+    return {
+      id: student.id,
+      name: student.displayName,
+      label: `${student.displayName}, lớp ${student.grade}`,
+      // Figma 18:471: "Lớp 8. Có 1 lớp đang học, 1 đề nghị đang chờ."; offers are left out (listOffers has no child filter).
+      detail: count > 0 ? `Lớp ${student.grade}. Có ${count} lớp đang học.` : `Lớp ${student.grade}.`,
+    };
+  });
 }

@@ -257,7 +257,12 @@ describe("PH02 routes", () => {
   it("keeps a tutor out of PH02", async () => {
     // GS01 reads the tutor's own data; a new tutor has none of it yet.
     const none = () => problem(404, "NOT_FOUND", "Không tìm thấy");
-    server = mockApi({ "GET /me/tutor-profile": none, "GET /me/tutor-profile/verification": none, "GET /me/tutor-calendar": none });
+    server = mockApi({
+      "GET /me/tutor-profile": none,
+      "GET /me/tutor-profile/verification": none,
+      "GET /me/tutor-calendar": none,
+      "GET /me/classes": () => json(200, { items: [], nextCursor: null }),
+    });
     clearStore();
     storeSession(fakeSession("TUTOR"));
 
@@ -267,7 +272,7 @@ describe("PH02 routes", () => {
     expect(screen).toHavePathname("/tutor");
     // Only the tutor home's own reads: nothing of PH02 (listStudents) is requested.
     const paths = server.requests.map((request) => new URL(request.url).pathname).sort();
-    expect(paths).toEqual(["/api/v1/me/tutor-calendar", "/api/v1/me/tutor-profile", "/api/v1/me/tutor-profile/verification"]);
+    expect(paths).toEqual(["/api/v1/me/classes", "/api/v1/me/tutor-calendar", "/api/v1/me/tutor-profile", "/api/v1/me/tutor-profile/verification"]);
     expect(server.unexpected).toEqual([]);
   });
 });

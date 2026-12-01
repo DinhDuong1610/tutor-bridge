@@ -134,7 +134,13 @@ describe("PH03 routes", () => {
   it("keeps a tutor out of PH03", async () => {
     // GS01 reads the tutor's own data; a new tutor has none of it yet.
     const none = () => problem(404, "NOT_FOUND", "Không tìm thấy");
-    server = mockApi({ "GET /me/tutor-profile": none, "GET /me/tutor-profile/verification": none, "GET /me/tutor-calendar": none });
+    server = mockApi({
+      "GET /me/tutor-profile": none,
+      "GET /me/tutor-profile/verification": none,
+      "GET /me/tutor-calendar": none,
+      // GS01's "Buổi sắp tới" (#14).
+      "GET /me/classes": () => json(200, { items: [], nextCursor: null }),
+    });
     clearStore();
     storeSession(fakeSession("TUTOR"));
 

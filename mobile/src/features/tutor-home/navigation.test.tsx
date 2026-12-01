@@ -1,5 +1,5 @@
 import { renderRouter, screen, waitFor } from "expo-router/testing-library";
-import { mockApi, problem } from "@/shared/test/mockApi";
+import { json, mockApi, problem } from "@/shared/test/mockApi";
 import { clearStore, fakeSession, storeSession, storedSession } from "@/shared/test/session";
 import { preloadRoutes } from "@/shared/test/preloadRoutes";
 
@@ -19,10 +19,12 @@ describe("GS01 with the session", () => {
       "GET /me/tutor-profile": () => problem(403, "ACCESS_UNAVAILABLE", "Không có quyền"),
       "GET /me/tutor-profile/verification": () => new Promise<Response>((resolve) => (answerVerification = resolve)),
       "GET /me/tutor-calendar": () => problem(404, "NOT_FOUND", "Không tìm thấy"),
+      // "Buổi sắp tới" (#14) reads the tutor's classes on its own.
+      "GET /me/classes": () => json(200, { items: [], nextCursor: null }),
     });
     storeSession(fakeSession("TUTOR"));
     await renderRouter("./src/app", { initialUrl: "/tutor" });
-    await waitFor(() => expect(server.requests).toHaveLength(3));
+    await waitFor(() => expect(server.requests).toHaveLength(4));
 
     answerVerification(problem(401, "AUTHENTICATION_REQUIRED", "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."));
 

@@ -54,6 +54,31 @@ class SchemaMigrationTest extends IntegrationTest {
         assertThat(deleted).isEqualTo(1);
     }
 
+    /** #248 (V22): the app adds audit rows but the database refuses to change or remove one. */
+    @Test
+    void application_role_adds_audit_events_but_cannot_change_or_remove_them() throws SQLException {
+        UUID id = UUID.randomUUID();
+        jdbc.sql("""
+                insert into audit_events(id, event_type, object_type, object_id, outcome, trace_id)
+                values (?, 'TEST_EVENT', 'TEST', ?, 'OK', 'trace-248')
+                """).params(id, UUID.randomUUID()).update();
+
+        try (Connection app = DriverManager.getConnection(
+                PostgresTestSupport.jdbcUrl(), "tutorbridge_app", PostgresTestSupport.APP_PASSWORD)) {
+            for (String statement : new String[] {
+                "update tutorbridge.audit_events set outcome = 'CHANGED' where id = '" + id + "'",
+                "delete from tutorbridge.audit_events where id = '" + id + "'",
+            }) {
+                assertThatThrownBy(() -> app.createStatement().execute(statement))
+                        .as(statement)
+                        .isInstanceOfSatisfying(SQLException.class,
+                                error -> assertThat(error.getSQLState()).isEqualTo(INSUFFICIENT_PRIVILEGE));
+            }
+        }
+        assertThat(jdbc.sql("select outcome from audit_events where id = ?").param(id).query(String.class).single())
+                .isEqualTo("OK");
+    }
+
     @Test
     void application_role_cannot_change_the_schema() throws SQLException {
         try (Connection app = DriverManager.getConnection(

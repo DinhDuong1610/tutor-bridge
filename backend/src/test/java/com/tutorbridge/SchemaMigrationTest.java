@@ -23,6 +23,12 @@ class SchemaMigrationTest extends IntegrationTest {
         assertThat(tables).isEqualTo(86);
     }
 
+    /** #304: the shared test database holds the pools of every cached context and of AT04's two instances. */
+    @Test
+    void test_database_has_room_for_every_test_connection_pool() {
+        assertThat(jdbc.sql("show max_connections").query(String.class).single()).isEqualTo("300");
+    }
+
     @Test
     void application_connects_as_a_role_without_elevated_rights() {
         var role = jdbc.sql("""

@@ -198,7 +198,7 @@ public class StudentProfiles {
         return new ApiException(HttpStatus.NOT_FOUND, "STUDENT_NOT_FOUND", "Không tìm thấy hồ sơ học sinh.");
     }
 
-    /** TBD #232 (Đính): the wording is the agent's proposal, recorded in PH02.md. */
+    /** Wording approved by Đính on 02/12/2026 (#232), recorded in PH02.md. */
     private static ApiException limitReached() {
         return new ApiException(HttpStatus.CONFLICT, "STUDENT_LIMIT_REACHED",
                 "Mỗi tài khoản quản lý tối đa 10 hồ sơ con. Bạn đã có đủ 10 hồ sơ.");

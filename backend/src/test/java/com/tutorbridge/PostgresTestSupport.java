@@ -17,7 +17,10 @@ public final class PostgresTestSupport {
             .withEnv("TB_APP_PASSWORD", APP_PASSWORD)
             .withCopyFileToContainer(
                     MountableFile.forHostPath("../infra/db-init/01-roles.sh", 0755),
-                    "/docker-entrypoint-initdb.d/01-roles.sh");
+                    "/docker-entrypoint-initdb.d/01-roles.sh")
+            // #304: every cached Spring test context keeps a Hikari pool of up to 10 connections, and AT04 runs
+            // two more API instances; a full run holds about 110, over the default 100 (3 kept for superusers).
+            .withCommand("postgres", "-c", "max_connections=300");
 
     static {
         POSTGRES.start();

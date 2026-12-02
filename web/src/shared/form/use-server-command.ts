@@ -32,7 +32,10 @@ export function useServerCommand<TInput, TData>(
         if (answer.state !== "unknown") {
           key.current = null;
         }
-        setResult(answer);
+        // An update after an await is no longer part of the transition (React 19), so it would commit while
+        // `pending` is still true: field errors from the answer showed beside "Đang gửi…" for a render.
+        // Marking it as a transition again commits the answer and the end of sending together.
+        startTransition(() => setResult(answer));
       });
     },
     [action],

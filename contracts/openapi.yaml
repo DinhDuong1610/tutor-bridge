@@ -9838,9 +9838,6 @@ components:
           - DECLINED
           - PARENT_CANCELLED
           - OTHER
-        reason:
-          type: string
-          maxLength: 500
       required:
       - reasonCode
     Class:

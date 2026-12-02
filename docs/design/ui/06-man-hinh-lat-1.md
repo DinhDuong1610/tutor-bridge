@@ -110,7 +110,7 @@ Khi vẽ xong và duyệt, nội dung của màn hình chuyển sang `screens/<m
 - **Hiển thị:** đề nghị nhóm theo nhu cầu; `StatusLabel` và lý do kết thúc; `Deadline` khi đang chờ; chi tiết là ảnh chụp điều kiện đã gửi.
 - **Tác vụ:** "Hủy đề nghị" khi đang chờ (`ConfirmSheet`); "Xem lớp" chỉ khi `ACCEPTED` và có `classId`.
 - **Trạng thái riêng:** đề nghị kết thúc vì đề nghị khác của cùng nhu cầu đã chốt; hết hạn; gia sư từ chối.
-- **Lý do:** `ReasonInput.reasonCode` gồm NOT_AVAILABLE ("không còn rảnh các giờ này"), DECLINED ("không nhận lớp này"), PARENT_CANCELLED, OTHER (kèm ghi chú tối đa 500). Mã do hệ thống gắn (kết thúc vì đề nghị khác đã chốt) chưa có trong hợp đồng: câu chữ là đề xuất (TBD).
+- **Lý do:** `ReasonInput.reasonCode` gồm NOT_AVAILABLE ("không còn rảnh các giờ này"), DECLINED ("không nhận lớp này"), PARENT_CANCELLED, OTHER. Không có ghi chú chữ tự do: `reason` đã bỏ khỏi `ReasonInput` (Đính, #231, 01/12/2026; BR07). Mã do hệ thống gắn (kết thúc vì đề nghị khác đã chốt) chưa có trong hợp đồng: câu chữ là đề xuất (TBD).
 - **Nút:** chi tiết đang chờ có nút chính "Gửi cho gia sư khác", "Hủy đề nghị" là nút phụ kèm bảng xác nhận.
 
 ## Gia sư (F01, F02)
@@ -147,7 +147,7 @@ Khi vẽ xong và duyệt, nội dung của màn hình chuyển sang `screens/<m
 ### GS05 Đề nghị nhận lớp
 - **API:** `listOffers`, `getOffer`, `acceptOffer`, `rejectOffer`. **UC06; BR05.**
 - **Hiển thị:** danh sách đề nghị, đang chờ lên đầu, `Deadline`; chi tiết: mục tiêu (ảnh chụp `goalSnapshot`), `PriceBlock`, đủ từng buổi (`SessionCard` `proposed`, `CycleStrip`). Hợp đồng `Offer` không có tên học sinh: không hiện tên (TBD OP-25).
-- **Tác vụ:** "Chấp nhận đề nghị" (`ConfirmSheet`: "Chấp nhận là đồng ý nguyên bản các điều kiện và toàn bộ buổi học"; gửi `acceptUnchangedTerms: true`); "Từ chối" (bảng chọn 1 trong 3 lý do NOT_AVAILABLE, DECLINED, OTHER, ghi chú tối đa 500, nhắc không ghi liên hệ riêng theo BR07).
+- **Tác vụ:** "Chấp nhận đề nghị" (`ConfirmSheet`: "Chấp nhận là đồng ý nguyên bản các điều kiện và toàn bộ buổi học"; gửi `acceptUnchangedTerms: true`); "Từ chối" (bảng chọn 1 trong 3 lý do NOT_AVAILABLE, DECLINED, OTHER; không có ô ghi chú, Đính chốt #231 ngày 01/12/2026 theo BR07).
 - **Trạng thái riêng:** xung đột lịch: không nhận được, không buổi nào được đặt; đã hết hạn; phụ huynh đã hủy; đã chốt với gia sư khác; chưa rõ kết quả.
 - **Phải thấy:** chỉ báo "Đã nhận lớp" sau khi máy chủ xác nhận toàn bộ lớp và buổi. Muốn đổi điều kiện thì phải từ chối, không có nút "đề xuất thay đổi".
 

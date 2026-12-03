@@ -15,6 +15,7 @@ import com.tutorbridge.platform.api.Cursor;
 import com.tutorbridge.platform.api.IdempotencyKey;
 import com.tutorbridge.platform.api.Outbox;
 import com.tutorbridge.platform.api.Page;
+import com.tutorbridge.platform.api.Receipted;
 import com.tutorbridge.platform.api.WritePrecondition;
 import java.sql.SQLException;
 import java.time.Clock;
@@ -107,7 +108,8 @@ public class OfferService {
         this.ids = ids;
     }
 
-    public Offer send(Actor actor, UUID needId, IdempotencyKey key, WritePrecondition.Expected expected, Input input) {
+    public Receipted<Offer> send(Actor actor, UUID needId, IdempotencyKey key, WritePrecondition.Expected expected,
+            Input input) {
         requireRole(actor, Actor.Role.PARENT);
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("needId", needId.toString());
@@ -137,8 +139,8 @@ public class OfferService {
         }
     }
 
-    private Offer sendInTransaction(Actor actor, UUID needId, IdempotencyKey key, WritePrecondition.Expected expected,
-            Input input, Map<String, Object> payload) {
+    private Receipted<Offer> sendInTransaction(Actor actor, UUID needId, IdempotencyKey key,
+            WritePrecondition.Expected expected, Input input, Map<String, Object> payload) {
         locks.limitWait();
         Receipt receipt = receipts.begin(actor.accountId(), SEND, key.value(), payload);
         // TX04: the need first (INV-16), FOR UPDATE as TX05 takes it, so update, confirm and a second send wait.
@@ -151,7 +153,7 @@ public class OfferService {
         if (receipt.replay()) {
             // INV-22: the owner is checked again above. BR06: the answer is the one the send gave, not the
             // offer as it is now, which a cancel, an answer or the deadline may have changed (Codex, #234).
-            return asSent(view(offers.find(receipt.resultId()).orElseThrow()));
+            return new Receipted<>(asSent(view(offers.find(receipt.resultId()).orElseThrow())), receipt.id());
         }
         if (need.revision() != expected.version()) {
             throw WritePrecondition.stale();
@@ -239,21 +241,17 @@ public class OfferService {
         // Read by the notifications of TB-21 after commit; ids only (INV-63).
         outbox.publish("OFFER", offerId, "OFFER_SENT", Map.of("offerId", offerId), "OFFER_SENT:" + offerId);
         receipts.succeed(receipt.id(), RESULT_TYPE, offerId);
-        return view(offers.find(offerId).orElseThrow());
+        return new Receipted<>(view(offers.find(offerId).orElseThrow()), receipt.id());
     }
 
     /**
      * rejectOffer by the recipient tutor, cancelOffer by the parent (TX06). Only a PENDING offer at the
      * revision of If-Match, before its deadline, ends; a final one stays as it is (no silent reversal).
      */
-    public Offer respond(Actor actor, Response response, UUID offerId, IdempotencyKey key,
-            WritePrecondition.Expected expected, String reasonCode, boolean hasReasonText) {
+    public Receipted<Offer> respond(Actor actor, Response response, UUID offerId, IdempotencyKey key,
+            WritePrecondition.Expected expected, String reasonCode) {
         requireRole(actor, response.role);
         // Before the receipt, so a refused body leaves nothing.
-        if (hasReasonText) {
-            // Q4 (#231): Lát 1 keeps the code only; free text before an agreement may carry contacts (BR07).
-            throw invalid("reason", "Chưa nhận lý do dạng chữ. Hãy chọn một lý do có sẵn.");
-        }
         if (!response.reasons.contains(reasonCode)) {
             throw invalid("reasonCode", "Lý do này không dùng được cho thao tác này.");
         }
@@ -272,24 +270,27 @@ public class OfferService {
         }
     }
 
-    private Offer respondInTransaction(Actor actor, Response response, UUID offerId, IdempotencyKey key,
+    private Receipted<Offer> respondInTransaction(Actor actor, Response response, UUID offerId, IdempotencyKey key,
             WritePrecondition.Expected expected, String reasonCode, Map<String, Object> payload) {
         locks.limitWait();
         Receipt receipt = receipts.begin(actor.accountId(), response.command, key.value(), payload);
         // AC-UC06-01: only the recipient tutor or the parent of the child; anyone else learns nothing (INV-06).
         // Checked before the lock too, so a stranger never waits on someone else's offer.
-        offers.find(offerId).filter(o -> mayRead(actor, o)).orElseThrow(OfferService::offerNotFound);
+        // Who the parties are, not whether their accounts are ACTIVE: that is the check under lock below (#246).
+        offers.find(offerId).filter(o -> isParty(actor, o)).orElseThrow(OfferService::offerNotFound);
         OfferRepository.Row offer = offers.lock(offerId).orElseThrow(OfferService::offerNotFound);
         // INV-01 (Codex, #235): checked again once the offer is held, under FOR SHARE, so an account locked
         // while this waited, on the receipt or on the offer, is refused, and one locked from now on waits for
-        // this answer. Offer, then child, then account: the order TX05 takes them in.
+        // this answer. Offer, then child, then account: the order TX05 takes them in. The caller is a party
+        // (checked above), so a refusal here means their account is no longer ACTIVE: 403 as in TX05 (#246,
+        // Q2 of #19); a non-party never gets this far and stays 404 (INV-06).
         if (!lockAccess(actor, offer)) {
-            throw offerNotFound();
+            throw accessUnavailable();
         }
         if (receipt.replay()) {
             // INV-22: after the check under lock above (Codex, #235 round 2). The offer this command ended is
             // final, so as it is now it is what the command answered.
-            return view(offers.find(receipt.resultId()).orElseThrow());
+            return new Receipted<>(view(offers.find(receipt.resultId()).orElseThrow()), receipt.id());
         }
         if (offer.revision() != expected.version()) {
             throw WritePrecondition.stale();
@@ -306,7 +307,7 @@ public class OfferService {
         // Read by the notifications of TB-21 after commit; ids only (INV-63).
         outbox.publish("OFFER", offerId, response.event, Map.of("offerId", offerId), response.event + ":" + offerId);
         receipts.succeed(receipt.id(), RESULT_TYPE, offerId);
-        return view(offers.find(offerId).orElseThrow());
+        return new Receipted<>(view(offers.find(offerId).orElseThrow()), receipt.id());
     }
 
     public Offer get(Actor actor, UUID offerId) {
@@ -354,6 +355,13 @@ public class OfferService {
         return actor.role() == Actor.Role.TUTOR
                 ? offer.tutorId().equals(actor.accountId()) && parties.lockActiveTutor(actor.accountId())
                 : parties.lockOwnStudent(actor.accountId(), offer.studentId());
+    }
+
+    /** The recipient tutor or the parent of the child, whatever the state of their account. */
+    private boolean isParty(Actor actor, OfferRepository.Row offer) {
+        return actor.role() == Actor.Role.TUTOR
+                ? offer.tutorId().equals(actor.accountId())
+                : parties.parentOf(offer.studentId()).filter(actor.accountId()::equals).isPresent();
     }
 
     private boolean mayRead(Actor actor, OfferRepository.Row offer) {

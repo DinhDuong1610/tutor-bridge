@@ -3,6 +3,7 @@
 - **Trạng thái thiết kế:** Đã duyệt v1 (Đính, 10/11/2026)
 - **Version Figma:** `Lát 1 v1 2026-11-10` (named version lưu tay trong Figma)
 - **Node:** section [11:484](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=11-484)
+- **Node v2 "Xưởng hình giấy":** không có frame riêng (#278)
 - **Kênh:** Android
 - **Route (đề xuất, Issue giao diện được chỉnh nếu xung đột router):** `/forgot-password`
 - **Issue giao diện:** TB-10
@@ -56,4 +57,5 @@ Nguyên văn trong Figma; câu chung lấy từ [04](../04-trang-thai-cau-chu.md
 
 ## Khác so với đặc tả và câu hỏi còn mở
 
-Không có.
+- Áp dụng v2 "Xưởng hình giấy" (#278, PR 2a), chỉ đổi phần nhìn: dải đầu có logo, form trên tờ giấy trắng, nút có mép giấy, liên kết chữ cam. Huy giao agent chọn ngày 30/11/2026, Đính rà trong PR: **giữ nguyên câu chữ đã duyệt** (tiêu đề, nhãn, nút, thông báo), không lấy câu mới của frame v2, vì tiêu đề là tên màn mà trình đọc màn hình đọc lên, và một số câu v2 sai nghiệp vụ hoặc cần chức năng chưa có. Nút điều hướng phụ thành liên kết chữ (`LinkButton`), tên trợ năng giữ nguyên.
+- Không có frame v2 riêng: dùng khung chung `AuthLayout` của AUTH01–AUTH03.

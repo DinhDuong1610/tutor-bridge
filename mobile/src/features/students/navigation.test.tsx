@@ -1,8 +1,12 @@
 import { act, fireEvent, renderRouter, screen } from "expo-router/testing-library";
 import { json, mockApi, problem } from "@/shared/test/mockApi";
 import { clearStore, fakeSession, storeSession } from "@/shared/test/session";
+import { preloadRoutes } from "@/shared/test/preloadRoutes";
 
 // Fake child only (AGENTS.md).
+// #123: compile the route tree before the first test, with its own timeout.
+beforeAll(preloadRoutes, 120_000);
+
 const CREATED = { id: "0b7c4f3e-2a51-4a8e-9a43-6d1f0c2b9e10", displayName: "Minh An", grade: 8, revision: 1, shortGoal: "" };
 
 let server: ReturnType<typeof mockApi>;
@@ -76,7 +80,7 @@ describe("PH02 routes", () => {
     expect(screen).toHavePathname("/parent/account/students/new");
   });
 
-  it("opens AUTH06 from the temporary link on the parent home", async () => {
+  it("opens AUTH06 from the Tài khoản tab (#205)", async () => {
     server = mockApi({
       "GET /students": () => json(200, { items: [CREATED], nextCursor: null }),
       "GET /me/sessions": () => json(200, { items: [], nextCursor: null }),
@@ -84,7 +88,8 @@ describe("PH02 routes", () => {
     await renderRouter("./src/app", { initialUrl: "/parent" });
     await screen.findByRole("button", { name: "Đổi con. Đang xem Minh An, lớp 8" });
 
-    await act(async () => fireEvent.press(screen.getByRole("button", { name: "Bảo mật" })));
+    await act(async () => fireEvent.press(screen.getByRole("tab", { name: "Tài khoản" })));
+    await act(async () => fireEvent.press(await screen.findByRole("button", { name: "Bảo mật và phiên" })));
 
     expect(await screen.findByRole("header", { name: "Bảo mật và phiên" })).toBeOnTheScreen();
     expect(screen).toHavePathname("/parent/security");
@@ -253,7 +258,15 @@ describe("PH02 routes", () => {
   it("keeps a tutor out of PH02", async () => {
     // GS01 reads the tutor's own data; a new tutor has none of it yet.
     const none = () => problem(404, "NOT_FOUND", "Không tìm thấy");
-    server = mockApi({ "GET /me/tutor-profile": none, "GET /me/tutor-profile/verification": none, "GET /me/tutor-calendar": none });
+    server = mockApi({
+      "GET /me/tutor-profile": none,
+      "GET /me/tutor-profile/verification": none,
+      "GET /me/tutor-calendar": none,
+      "GET /me/classes": () => json(200, { items: [], nextCursor: null }),
+      // GS01's offers in "Việc cần làm" and "Thông báo mới" (#14 Q2).
+      "GET /me/offers": () => json(200, { items: [], nextCursor: null }),
+      "GET /me/notifications": () => json(200, { items: [], nextCursor: null }),
+    });
     clearStore();
     storeSession(fakeSession("TUTOR"));
 
@@ -263,7 +276,14 @@ describe("PH02 routes", () => {
     expect(screen).toHavePathname("/tutor");
     // Only the tutor home's own reads: nothing of PH02 (listStudents) is requested.
     const paths = server.requests.map((request) => new URL(request.url).pathname).sort();
-    expect(paths).toEqual(["/api/v1/me/tutor-calendar", "/api/v1/me/tutor-profile", "/api/v1/me/tutor-profile/verification"]);
+    expect(paths).toEqual([
+      "/api/v1/me/classes",
+      "/api/v1/me/notifications",
+      "/api/v1/me/offers",
+      "/api/v1/me/tutor-calendar",
+      "/api/v1/me/tutor-profile",
+      "/api/v1/me/tutor-profile/verification",
+    ]);
     expect(server.unexpected).toEqual([]);
   });
 });

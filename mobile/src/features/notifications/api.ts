@@ -1,0 +1,85 @@
+import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
+import type { components } from "@tutorbridge/api-client";
+import { useEffect } from "react";
+import { api } from "@/shared/api/client";
+import { useCommand } from "@/shared/api/command";
+import { call } from "@/shared/api/errors";
+
+export type Notification = components["schemas"]["Notification"];
+type NotificationPage = components["schemas"]["NotificationPage"];
+
+export const NOTIFICATIONS_KEY = ["notifications"] as const;
+/** maxItems of NotificationPage; COM01 "Dữ liệu xấu nhất" shows "Đang hiện 50 thông báo mới nhất." */
+export const NOTIFICATIONS_PAGE_LIMIT = 50;
+
+/** The signed-in member's inbox, newest first. The server takes the recipient from the session (TX30). */
+export function useNotifications() {
+  return useInfiniteQuery({
+    queryKey: NOTIFICATIONS_KEY,
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) =>
+      call(
+        api.GET("/me/notifications", {
+          params: { query: { limit: NOTIFICATIONS_PAGE_LIMIT, ...(pageParam ? { cursor: pageParam } : {}) } },
+        }),
+      ),
+    getNextPageParam: (page) => page.nextCursor,
+  });
+}
+
+/**
+ * The newest unread notifications, at most `enough`, for "Thông báo mới" and the tab badge (#14 Q2, #205). The
+ * contract has no unread filter or count, so the shared inbox reads its next pages, in order and one at a time,
+ * until it holds `enough` unread ones or the cursor ends (Codex review of #297): a page of read ones never
+ * hides an unread one behind it. COM01 shows the same pages.
+ *
+ * Undefined while that is not known yet, and whenever the current read failed, even with older pages cached
+ * (INV-06 after a 403): nothing shows rather than a part or an old state.
+ */
+export function useUnreadNotifications(enough: number): Notification[] | undefined {
+  const inbox = useNotifications();
+  const { data, isError, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = inbox;
+  const unread = (data?.pages ?? []).flatMap((page) => page.items).filter((notification) => !notification.read);
+  const needMore = data !== undefined && !isError && unread.length < enough && hasNextPage;
+  useEffect(() => {
+    // A page that failed stops the reading, as listOffers (Codex, #277): no retry loop outside the read's backoff.
+    if (needMore && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage();
+  }, [needMore, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
+  if (data === undefined || isError || isFetchNextPageError || needMore) return undefined;
+  return unread.slice(0, enough);
+}
+
+/**
+ * markNotificationRead. The notification id travels in the input, so a retry after an unknown
+ * outcome resends the same key for the same notification (INV-20). The list shows "Đã đọc" only
+ * from the notification the server returns, never before it confirms (FR-37).
+ */
+export function useMarkNotificationRead() {
+  const queryClient = useQueryClient();
+  const command = useCommand((notificationId: string, key: string) =>
+    call(
+      api.POST("/notifications/{notificationId}/read", {
+        params: { path: { notificationId }, header: { "Idempotency-Key": key } },
+      }),
+    ),
+    { commandType: "MARK_NOTIFICATION_READ" },
+  );
+  const marked = command.state === "confirmed" ? command.result : undefined;
+  useEffect(() => {
+    if (marked) {
+      // Replace the item in the pages already loaded, so the list keeps its place and "Xem thêm".
+      queryClient.setQueryData<InfiniteData<NotificationPage, string | null>>(NOTIFICATIONS_KEY, (data) =>
+        data === undefined
+          ? data
+          : {
+              ...data,
+              pages: data.pages.map((page) => ({
+                ...page,
+                items: page.items.map((item) => (item.id === marked.id ? marked : item)),
+              })),
+            },
+      );
+    }
+  }, [marked, queryClient]);
+  return command;
+}

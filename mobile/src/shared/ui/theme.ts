@@ -1,63 +1,85 @@
 /**
- * Design tokens (ADR-0009), the same roles and values as `docs/design/ui/02-nen-thiet-ke.md` and
- * Figma `01 Foundations`. Screens use these instead of raw values. State is never shown by color
- * alone; every state also has text.
+ * Design tokens (ADR-0009) of the mobile v2 "paper-craft" design (#278, Figma 87:2), the same roles
+ * and values as the "Mobile v2" section of `docs/design/ui/02-nen-thiet-ke.md`. Screens use these
+ * instead of raw values. State is never shown by color alone; every state also has text.
  *
- * Contrast, measured 15/11/2026 (WCAG 2.1; AA asks 4.5:1 for text, 3:1 for input edges and icons):
- * text 17.79 and textMuted 7.77 on background; primary 6.67 on background; onPrimary 6.67 on
- * primary and 9.58 on primaryPressed; border 3.78 on background. `divider` is 1.41 on background:
- * decoration only, never an input edge or anything that carries meaning. Recheck when a color
- * changes and update the table in `02-nen-thiet-ke.md`.
+ * Contrast, measured 30/11/2026 (WCAG 2.1; AA asks 4.5:1 for text, 3:1 for input edges and icons):
+ * text 12.96 and textMuted 5.84 on background; primary 4.91 on background, 4.57 on surface, 4.80 on
+ * infoSurface; onPrimary 5.37 on primary and 7.29 on primaryPressed; border 3.78 on background.
+ * Figma's own brand orange (`accent`, 3.01) and paper edges (`divider`, 1.25) never carry text or
+ * meaning on their own. Recheck when a color changes and update the table in `02-nen-thiet-ke.md`.
  */
 export const colors = {
-  background: "#FFFFFF",
-  surface: "#F4F6F8",
-  text: "#14181F",
-  textMuted: "#4A5361",
-  border: "#7A8494",
-  divider: "#D5DAE1",
-  primary: "#0B5CAD",
-  primaryPressed: "#08467F",
+  background: "#FAF4EA",
+  surface: "#F3ECE1",
+  card: "#FFFFFF",
+  text: "#1D2B44",
+  textMuted: "#526075",
+  border: "#8B7A66",
+  divider: "#E7DBCC",
+  primary: "#B04D0A",
+  primaryPressed: "#8F3F08",
   onPrimary: "#FFFFFF",
+  accent: "#DF6E1D",
+  accentSurface: "#FDECD8",
+  secondarySurface: "#DCE8F4",
   danger: "#B42318",
   dangerSurface: "#FDECEA",
   warning: "#8A5A00",
   warningSurface: "#FFF4DB",
-  success: "#1E6B34",
-  successSurface: "#E7F5EC",
-  info: "#0B5CAD",
-  infoSurface: "#E8F1FB",
+  success: "#266838",
+  successSurface: "#E2F2E6",
+  info: "#1D4E89",
+  infoSurface: "#ECF3FB",
 } as const;
 
 export const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 } as const;
 
-export const radius = { sm: 8, md: 12, full: 999 } as const;
+/** `md` buttons and tiles, `lg` paper cards (Figma 13 and 18–20, rounded to the scale). */
+export const radius = { sm: 8, md: 12, lg: 18, full: 999 } as const;
+
+/**
+ * Paper depth of v2, as React Native `boxShadow` (New Architecture). The hard offset without blur is
+ * the paper edge; the soft one lifts it. Only cards, the floating dock and tactile buttons use them.
+ */
+export const shadows = {
+  paper: "0px 3px 10px 0px rgba(107, 69, 36, 0.06), 0px 1px 2px 0px rgba(107, 69, 36, 0.03)",
+  stackedPaper: "0px 3px 0px 0px #DBCCB8, 0px 8px 18px 0px rgba(97, 61, 31, 0.08)",
+  float: "0px 8px 22px 0px rgba(89, 56, 26, 0.12)",
+  tactilePrimary: "0px 3px 0px 0px #8F3F08, 0px 6px 12px 0px rgba(107, 61, 26, 0.14)",
+  tactileSecondary: "0px 2.5px 0px 0px #B0C9E0, 0px 4px 8px 0px rgba(61, 97, 133, 0.08)",
+} as const;
 
 /**
  * Be Vietnam Pro, loaded in `src/app/_layout.tsx`. Each weight is its own family, so styles set
- * `fontFamily` and not `fontWeight` (Android would otherwise fall back to the system font).
+ * `fontFamily` and not `fontWeight` (Android would otherwise fall back to the system font). v2 draws
+ * titles in Nunito; the app keeps the one approved family and its 700/800 weights (#278).
  */
 export const fonts = {
   regular: "BeVietnamPro_400Regular",
   medium: "BeVietnamPro_500Medium",
   semiBold: "BeVietnamPro_600SemiBold",
+  bold: "BeVietnamPro_700Bold",
+  extraBold: "BeVietnamPro_800ExtraBold",
 } as const;
 
 /**
- * Sizes and line heights in points, as in the approved table of `02-nen-thiet-ke.md`. Every style
- * has a line height so stacked Vietnamese marks (ệ, ẫ, ặ) are not clipped, at least 1.4 times the
- * size. `title` 24/32 (1.33) and `caption` 13/18 (1.38) are exceptions of the table that Đính kept
- * (21/11/2026, #188); `dateNumeral` holds digits only, so the rule does not apply to it. Text
- * scales with the system font size; never fix a height around text.
+ * Sizes and line heights in points, as in the "Mobile v2" type table of `02-nen-thiet-ke.md`. Every
+ * style has a line height so stacked Vietnamese marks (ệ, ẫ, ặ) are not clipped, at least 1.4 times
+ * the size; where Figma is tighter (heading 18/25, label 13/18, micro 11/15) the line is one point
+ * taller. `title` 28/36 (1.29) is the one exception of the table; `dateNumeral` holds digits only.
+ * Text scales with the system font size; never fix a height around text.
  */
 export const typography = {
-  title: { fontFamily: fonts.semiBold, fontSize: 24, lineHeight: 32 },
-  heading: { fontFamily: fonts.semiBold, fontSize: 18, lineHeight: 26 },
-  body: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 24 },
-  bodyStrong: { fontFamily: fonts.medium, fontSize: 16, lineHeight: 24 },
-  label: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 20 },
-  caption: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18 },
-  dateNumeral: { fontFamily: fonts.semiBold, fontSize: 28, lineHeight: 32, fontVariant: ["tabular-nums"] },
+  title: { fontFamily: fonts.extraBold, fontSize: 28, lineHeight: 36 },
+  heading: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 26 },
+  body: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 21 },
+  bodyStrong: { fontFamily: fonts.semiBold, fontSize: 14, lineHeight: 20 },
+  label: { fontFamily: fonts.semiBold, fontSize: 13, lineHeight: 19 },
+  caption: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 17 },
+  /** Small counts and chips, Figma `PC / Micro`. */
+  badge: { fontFamily: fonts.semiBold, fontSize: 11, lineHeight: 16 },
+  dateNumeral: { fontFamily: fonts.extraBold, fontSize: 20, lineHeight: 26, fontVariant: ["tabular-nums"] },
 } as const;
 
 /** Android guidance for touch targets. */

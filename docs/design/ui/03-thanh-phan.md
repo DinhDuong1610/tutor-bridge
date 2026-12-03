@@ -2,10 +2,32 @@
 
 Mỗi component trong Figma có **cùng tên và cùng variant** với component trong code, để agent tra được ngay. Component mới chỉ thêm khi có màn hình Lát 1 cần. Thêm vào Figma trước, thêm vào code ở Issue giao diện đầu tiên dùng nó, đặt trong `shared/ui` nếu từ hai tính năng trở lên dùng.
 
+## Mobile v2 "Xưởng hình giấy" (#278)
+Từ 30/11/2026 component mobile vẽ theo bộ v2 (Figma `87:6`/`87:7`). Tên component trong code giữ nguyên, props giữ nguyên, nên màn hình không đổi hành vi. Token ở [02, mục Mobile v2](02-nen-thiet-ke.md#mobile-v2-xưởng-hình-giấy). Các bảng dưới mục này vẫn đúng về variant, câu chữ và quy tắc; phần hình của mobile theo bảng này.
+
+| Mobile `shared/ui/` | Figma v2 | Đã đổi | Khác Figma, lý do |
+|---|---|---|---|
+| `Button.tsx` | Tactile Buttons `87:248` | Bo 12, mép giấy dày 3 (`shadows.tactilePrimary`, `tactileSecondary`); nhấn thì nút lún xuống bằng mép. Nút phụ nền `secondarySurface`, chữ `text`. Chữ `bodyStrong` | Nền nút chính `primary` `#B04D0A`, không phải `#DF6E1D` (tương phản, xem 02) |
+| `TextField.tsx` | `InputBox` của F01 `166:2990` | Nền kem, bo 12, viền `primary` dày 2 khi đang nhập | Viền thường là `border` (3:1), không dùng đường giấy nhạt của Figma |
+| `TopAppBar.tsx` | `SubTopBar` `166:3004` | Nút lùi là ô giấy trắng 34 trong vùng chạm 48; màn có nút lùi dùng chữ `heading`, màn gốc giữ `title` | |
+| `SessionCard.tsx` | SessionTicketCard `87:18` | Phiếu hai phần: đầu phiếu `infoSurface` với lịch xé nhỏ, giờ và trạng thái; rãnh đục lỗ có hai khuyết tròn; thân phiếu ghi chi tiết | Dải thứ trên lịch là `primary` vì có chữ trắng. Bỏ nút "Xem chi tiết buổi học": cả phiếu đã mở chi tiết. Bỏ ảnh và tên gia sư: thẻ chỉ nhận `detail` |
+| `CycleStrip.tsx` | CycleStampBoard `87:165` | Thẻ giấy, 4 ô tuần, mỗi buổi một dấu tròn 24 có số thứ tự; buổi cần đặt là vòng nét đứt `accent` | Không vẽ dấu xanh "đã xác nhận": Lát 1 không có trạng thái buổi đã xác nhận (#278 quyết định 3). Dấu theo dữ liệu thật: đã chốt đặc `primary`, đã qua đặc `textMuted`, đã hủy vòng rỗng và số gạch ngang |
+| `NavigationBar.tsx` | FloatingPaperDock `87:222` | Dock giấy trắng nổi, bo 24, cách mép 12; tab đang chọn icon và chữ `primary` kèm vạch `accent` dưới chữ; badge `primary` | Chưa có nút tròn "Lớp học" nổi ở giữa: tab của từng vai trò do #205 quyết định. Badge vẫn hiện số (PH01 cần "99+"), không chỉ chấm |
+| `StatusLabel.tsx` | Nhãn trạng thái trong `118:749` | Dạng viên thuốc | Giữ icon và nền theo tone, không chỉ chấm màu |
+| `ConfirmSheet.tsx` | | Bo trên `lg` | |
+| `PaperCard.tsx` (mới, PR 2a) | `PC / Paper Card`, `LoginSheet` `166:2987` | Tờ giấy trắng bo `lg`, viền `divider`, bóng `paper`; chứa form hoặc nhóm dòng | |
+| `LinkButton.tsx` (mới, PR 2a) | "Quên mật khẩu?", "Đăng ký ngay" `166:2998`, `166:3003` | Liên kết chữ `primary`, vai trò nút, vùng chạm 48 | Câu chữ giữ của màn đã duyệt |
+| `SectionHeader.tsx` (mới, PR 2a) | Dòng `RH_*` `166:3011`, `166:3080` | Tiêu đề mục, số thứ tự tùy chọn, đường kẻ mảnh, chữ phụ cuối dòng | Viết thường đầu câu, không viết hoa toàn bộ (02); số chỉ dùng cho trình tự thật (08), ẩn khỏi trình đọc màn hình |
+| `BrandMark.tsx` (mới, PR 2a) | `PC / Logo / Mark` `77:7` | Logo cầu vòm vẽ bằng `react-native-svg`, màu `accent`, kèm chữ "TutorBridge" | |
+| `TimeChip.tsx` (PR 4) | Khung giờ của GS04 `90:742` | Dạng viên thuốc; đang hiệu lực nền `successSurface`, viền và dấu tích `success` | Nháp và đã có buổi giữ hình như v1 (nét đứt, nền `primary`) |
+| `Notice`, `StudentSwitcher`, `StickyActionBar`, `PriceBlock`, `VerificationLabel`, `FileRow` | | Chỉ đổi màu qua token | Đổi hình khi làm nhóm màn dùng chúng, nếu frame v2 khác |
+
+Chưa làm trong code vì Lát 1 chưa có dữ liệu: SignatureTutorCard `87:60` (ảnh gia sư, BR07 không cho ảnh thật), WashiNoteCard `87:149` (nhận xét của gia sư, UC09), DeskCalendarStrip `87:114`, UnifiedMetricStrip `105:836`, FolderTabHeader `105:854`. Thêm vào `shared/ui` khi một màn hình Lát 1 cần.
+
 ## Đã có trong code
 | Figma | Mobile `shared/ui/` | Web `shared/ui/` | Variant và thuộc tính |
 |---|---|---|---|
-| `Button` | `Button.tsx` | `button.tsx` (shadcn) | `variant`: primary, secondary (web thêm destructive, outline, ghost); `busy`; `disabled`. Nhãn là động từ nói đúng kết quả: "Gửi đề nghị", không "Xác nhận" |
+| `Button` | `Button.tsx` | `button.tsx` (shadcn) | `variant`: primary, secondary (web thêm destructive, outline, ghost); `busy`; `disabled`. Vô hiệu hoặc đang gửi (Figma State=Disabled 6:143, 6:148; Đính, 22/11/2026, #95): nền `surface`, viền `border`, chữ `textMuted`, không độ mờ, cho mọi variant, mobile và web. Nhãn là động từ nói đúng kết quả: "Gửi đề nghị", không "Xác nhận" |
 | `TextField` | `TextField.tsx`, `FormTextField` | `input.tsx`, `form-field.tsx` | Nhãn luôn hiện phía trên (không dùng placeholder làm nhãn); gợi ý; lỗi cạnh trường; bộ đếm ký tự khi có giới hạn |
 | `Notice` | `Notice.tsx` | `notice.tsx` | `tone`: info, success, warning, danger; `action` tùy chọn, giữ bề rộng của nó. Mobile (#95 phần 1b): icon theo tone bên trái câu, nhãn trợ năng "Thông tin", "Đã xong", "Lưu ý", "Lỗi"; không viền một bên, không dòng nhãn; bo `md`. Web còn viền một bên và dòng nhãn, chờ gói icon web ([10](10-ra-soat-nen-08-11.md)) |
 | `NavigationBar` | `NavigationBar.tsx` | | Danh sách tab (nhãn, icon, số chưa đọc); tab đang chọn nền `infoSurface` sau icon; số trên 99 hiện "99+"; nhãn tab phóng tối đa 1,3 lần (OP-22). Tab nào của vai trò nào do màn hình dùng nó quyết định |

@@ -1,13 +1,19 @@
 import { Stack } from "expo-router";
+import { View } from "react-native";
+import { RoleTabBar } from "@/features/navigation/RoleTabBar";
 import { SelectedStudentProvider } from "@/features/students/selection";
 import { RequireRole } from "@/shared/session/RequireRole";
 
-// Parent area (PH screens), only for a PARENT session. The chosen child is shared by every PH screen.
+// Parent area (PH screens), only for a PARENT session. The chosen child is shared by every PH screen, so it
+// stays the same across tabs (#205). The tab bar sits under the stack, on the root screen of each tab.
 export default function ParentLayout() {
   return (
     <RequireRole role="PARENT">
       <SelectedStudentProvider>
-        <Stack screenOptions={{ headerShown: false }} />
+        <View style={{ flex: 1 }}>
+          <Stack screenOptions={{ headerShown: false }} />
+          <RoleTabBar role="PARENT" />
+        </View>
       </SelectedStudentProvider>
     </RequireRole>
   );

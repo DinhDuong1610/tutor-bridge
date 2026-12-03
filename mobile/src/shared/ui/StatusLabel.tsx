@@ -18,7 +18,7 @@ type Props = { label: string; tone: StatusTone; icon: IconName };
 /**
  * Figma `StatusLabel`: the label of a contract status, always as text beside an icon, never a colored
  * dot alone (`03`). Callers take the label and tone from the table in `03`; the icon is decoration,
- * since the text already says the state.
+ * since the text already says the state. v2 draws it as a pill (Figma 118:749, #278).
  */
 export function StatusLabel({ label, tone, icon }: Props) {
   const t = TONES[tone];
@@ -39,7 +39,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
-    borderRadius: radius.sm,
+    borderRadius: radius.full,
   },
   text: { ...typography.label, flexShrink: 1 },
 });

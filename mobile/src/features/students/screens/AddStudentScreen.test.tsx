@@ -154,6 +154,19 @@ describe("PH02 Hồ sơ các con: thêm hồ sơ con", () => {
     expect(onSaved).not.toHaveBeenCalled();
   });
 
+  it("CR-015 the 11th child: shows the server's 409 message and saves nothing", async () => {
+    const limit = "Mỗi tài khoản quản lý tối đa 10 hồ sơ con. Bạn đã có đủ 10 hồ sơ.";
+    server = mockApi({ "POST /students": () => problem(409, "STUDENT_LIMIT_REACHED", limit) });
+    const { onSaved } = await renderForm();
+
+    await fireEvent.changeText(screen.getByLabelText("Tên hiển thị của con"), "Minh An");
+    await save();
+
+    expect(await screen.findByText(limit)).toBeOnTheScreen();
+    expect(screen.getByLabelText("Tên hiển thị của con")).toHaveDisplayValue("Minh An");
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
   it("retries an unknown outcome with the same key, so no duplicate profile is created", async () => {
     let attempts = 0;
     server = mockApi({

@@ -2,16 +2,16 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { ScrollView, StyleSheet, Text } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { useServerErrors } from "@/shared/form/serverErrors";
 import { useSession } from "@/shared/session/SessionProvider";
 import type { Session } from "@/shared/session/storage";
 import { Button } from "@/shared/ui/Button";
 import { CommandStatus } from "@/shared/ui/CommandStatus";
+import { LinkButton } from "@/shared/ui/LinkButton";
 import { Notice } from "@/shared/ui/Notice";
-import { colors, spacing, typography } from "@/shared/ui/theme";
+import { PaperCard } from "@/shared/ui/PaperCard";
 import { useSignIn } from "../api";
+import { AuthLayout } from "../components/AuthLayout";
 import { AccountTextField } from "../components/fields";
 import { signInSchema, type SignInForm } from "../schemas";
 
@@ -66,12 +66,8 @@ export function SignInScreen({ onGoToRegister, onForgotPassword, onResendVerific
   const endedBy = session.status === "signedOut" && signIn.state === "idle" ? session.endedBy : null;
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <Text accessibilityRole="header" style={styles.title}>
-          Đăng nhập
-        </Text>
-        <Text style={styles.body}>Dành cho phụ huynh và gia sư.</Text>
+    <AuthLayout title="Đăng nhập" lead="Dành cho phụ huynh và gia sư.">
+      <PaperCard>
         <AccountTextField
           control={form.control}
           name="email"
@@ -89,6 +85,7 @@ export function SignInScreen({ onGoToRegister, onForgotPassword, onResendVerific
           autoCapitalize="none"
           autoComplete="current-password"
         />
+        <LinkButton title="Quên mật khẩu?" align="end" onPress={onForgotPassword} />
         {endedBy ? <Notice tone="info" message={ENDED_BY[endedBy]} /> : null}
         {otherErrors.map((message) => (
           <Notice key={message} tone="danger" message={message} />
@@ -112,17 +109,8 @@ export function SignInScreen({ onGoToRegister, onForgotPassword, onResendVerific
           <CommandStatus command={signIn} confirmedMessage="" />
         )}
         <Button title="Đăng nhập" busy={signIn.state === "sending"} onPress={form.handleSubmit(submit)} />
-        <Button variant="secondary" title="Quên mật khẩu?" onPress={onForgotPassword} />
-        <Button variant="secondary" title="Tạo tài khoản" onPress={onGoToRegister} />
-      </ScrollView>
-    </SafeAreaView>
+      </PaperCard>
+      <LinkButton title="Tạo tài khoản" onPress={onGoToRegister} />
+    </AuthLayout>
   );
 }
-
-const styles = StyleSheet.create({
-  // Below the status bar and the notch, as the approved frames place the title.
-  safe: { flex: 1, backgroundColor: colors.background },
-  container: { flexGrow: 1, gap: spacing.md, padding: spacing.md, backgroundColor: colors.background },
-  title: { ...typography.title, color: colors.text },
-  body: { ...typography.body, color: colors.text },
-});

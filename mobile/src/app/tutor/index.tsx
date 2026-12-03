@@ -7,5 +7,12 @@ const ROUTES = { profile: "/tutor/profile", evidence: "/tutor/evidence", calenda
 
 export default function TutorHomeRoute() {
   const router = useRouter();
-  return <TutorHomeScreen onOpen={(target) => router.push(ROUTES[target])} onSecurity={() => router.push("/tutor/security")} />;
+  return (
+    <TutorHomeScreen
+      onOpen={(target) => router.push(ROUTES[target])}
+      onNotifications={() => router.push("/tutor/notifications")}
+      onClassSessions={(classId) => router.push({ pathname: "/tutor/classes/[classId]/sessions", params: { classId } })}
+      onOpenOffer={(offerId) => router.push({ pathname: "/tutor/offers/[offerId]", params: { offerId } })}
+    />
+  );
 }

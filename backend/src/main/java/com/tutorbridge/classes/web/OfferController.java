@@ -6,6 +6,7 @@ import com.tutorbridge.platform.api.Actor;
 import com.tutorbridge.platform.api.Etag;
 import com.tutorbridge.platform.api.IdempotencyKey;
 import com.tutorbridge.platform.api.Page;
+import com.tutorbridge.platform.api.Receipted;
 import com.tutorbridge.platform.api.WritePrecondition;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
@@ -50,9 +51,12 @@ class OfferController {
         }
     }
 
-    /** {@code ReasonInput}; the service refuses {@code reason} for now (#18 Q4, #231). */
-    record ReasonInput(@NotNull @Pattern(regexp = "NOT_AVAILABLE|DECLINED|PARENT_CANCELLED|OTHER") String reasonCode,
-            @Size(max = 500) String reason) {}
+    /**
+     * {@code ReasonInput}: the code only. Free text was dropped from the contract (Đính, #231): before an
+     * agreement it may carry contacts (BR07). A body that still sends {@code reason} is an unknown property,
+     * refused as any other (422).
+     */
+    record ReasonInput(@NotNull @Pattern(regexp = "NOT_AVAILABLE|DECLINED|PARENT_CANCELLED|OTHER") String reasonCode) {}
 
     private final OfferService offers;
 
@@ -63,7 +67,7 @@ class OfferController {
     @PostMapping("/api/v1/needs/{needId}/offers")
     ResponseEntity<OfferService.Offer> send(@AuthenticationPrincipal Actor actor, @PathVariable UUID needId,
             IdempotencyKey key, WritePrecondition.Expected expected, @Valid @RequestBody OfferInput input) {
-        return withEtag(HttpStatus.CREATED, offers.send(actor, needId, key, expected, input.input()));
+        return written(HttpStatus.CREATED, offers.send(actor, needId, key, expected, input.input()));
     }
 
     @GetMapping("/api/v1/me/offers")
@@ -92,11 +96,19 @@ class OfferController {
 
     private ResponseEntity<OfferService.Offer> respond(Actor actor, OfferService.Response response, UUID offerId,
             IdempotencyKey key, WritePrecondition.Expected expected, ReasonInput input) {
-        return withEtag(HttpStatus.OK,
-                offers.respond(actor, response, offerId, key, expected, input.reasonCode(), input.reason() != null));
+        return written(HttpStatus.OK,
+                offers.respond(actor, response, offerId, key, expected, input.reasonCode()));
     }
 
     private static ResponseEntity<OfferService.Offer> withEtag(HttpStatus status, OfferService.Offer offer) {
         return ResponseEntity.status(status).header(HttpHeaders.ETAG, Etag.of(offer.revision())).body(offer);
+    }
+
+    /** A write's answer: the offer with its ETag and the receipt id in X-Operation-Id (#221). */
+    private static ResponseEntity<OfferService.Offer> written(HttpStatus status,
+            Receipted<OfferService.Offer> written) {
+        OfferService.Offer offer = written.value();
+        return ResponseEntity.status(status).header(HttpHeaders.ETAG, Etag.of(offer.revision()))
+                .header(Receipted.HEADER, written.operationId().toString()).body(offer);
     }
 }

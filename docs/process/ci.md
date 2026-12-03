@@ -31,21 +31,44 @@ sh scripts/ci/contract-check.sh origin/dev  # cần oasdiff trên PATH hoặc Do
 npm run lint && npm run typecheck && npm test
 ```
 
-### Test mobile lần đầu trên Windows (#123)
-Sau `npm ci` hoặc `npx jest --clearCache`, chạy tuần tự một lần trước khi chạy song song:
+### Test mobile khi cache Jest trống (#123)
+Không cần làm ấm cache trước. `npm test` chạy được ngay sau `npm ci` hoặc `npx jest --clearCache`, trên máy local và CI.
 
-```bash
-(cd mobile && npx jest --ci --runInBand)   # làm ấm cache Jest, một tiến trình
-npm test                                   # từ đây chạy song song bình thường
-```
+Ba chỗ trong `mobile/` giữ việc này:
+- `jest.setup.ts` (`setupFilesAfterEnv`) chạm sẵn các component `react-native` app dùng. `react-native` nạp chúng lười, nên trước đây Babel biên dịch chúng bên trong ca test đầu của mỗi file, vượt giới hạn 5 giây khi cache trống.
+- `src/shared/test/preloadRoutes.ts`: các file test dùng `renderRouter` gọi `beforeAll(preloadRoutes, 120_000)`. Hàm này nạp cả cây `src/app` theo cách `renderRouter` đọc nó, rồi render cây một lần ở `/sign-in` khi chưa đăng nhập (không gọi API) và gỡ ra. Nhờ vậy phần biên dịch và lần render đầu (router, provider, React chạy lần đầu) nằm trong `beforeAll` có hạn riêng, không nằm trong ca test. File test route mới cũng cần dòng này. File nào mock một phần của gốc app (như `fonts.test.tsx` mock `useFonts`) phải cho mock trả giá trị hợp lệ trước khi gọi `preloadRoutes`.
+- `maxWorkers: 4` trong cấu hình Jest. Với mặc định (số luồng trừ một), các worker tranh CPU tới mức ca vẫn hết giờ khi cache đã ấm, và thỉnh thoảng gặp `EPERM` khi cùng ghi cache trên Windows. `"50%"` (#261) đủ khi suite có 323 ca, nhưng với 482 ca thì 10 worker lại hết giờ ở các file test route (Huy chọn 4, #269, 28/11/2026).
 
-Kết quả của lượt làm ấm không tính: lượt này có thể hỏng vài ca "Exceeded timeout of 5000 ms". Nếu lượt song song đầu tiên sau đó vẫn hỏng, và chỉ hỏng kiểu hết giờ ở ca **đầu** của file, thì chạy lại `npm test` một lần. Đây chỉ là cách tránh trên máy local khi #123 còn mở, không áp dụng cho CI. Hỏng kiểu khác, hoặc hết giờ ở ca không phải ca đầu của file, là lỗi thật.
+Trước đây (15/11/2026) chỉ nạp sẵn trong `setupFilesAfterEnv` đã gặp `EPERM` và bị bỏ. `EPERM` đó đến từ số worker mặc định cùng ghi cache: trong bảng dưới nó còn xuất hiện ở 19 worker, và không xuất hiện ở `maxWorkers: "50%"` hay `4`. Vì vậy ba chỗ trên phải đi cùng nhau.
 
-Lý do: `react-native` nạp component lười, nên Babel biên dịch chúng ở lần render đầu, tức là bên trong ca test đầu của mỗi file (giới hạn 5 giây). Khi cache trống, nhiều worker cùng biên dịch một lúc, ca đầu kéo lên 11–17 giây và hết giờ. Làm ấm bằng một tiến trình thì các worker sau đó chỉ đọc cache. Số đo khác nhau theo máy:
-- Máy Huy (20 luồng, 12/11/2026): không làm ấm thì hỏng 8–10/116 ca; làm ấm trước thì qua 118/118 ba lần liền.
-- Máy Đính (Windows 11, 16 luồng, 15/11/2026, 153 ca): lượt làm ấm hỏng 3 ca; lượt song song đầu tiên sau đó hỏng 6 ca, cả 6 đều hết giờ ở ca đầu của file; từ lượt thứ hai trở đi qua 153/153, cả `--runInBand` lẫn chạy song song.
+Không tăng `testTimeout` toàn cục.
 
-Vì vậy làm ấm một lần giảm lỗi nhưng không bảo đảm hết lỗi. Chỉ nạp sẵn module trong `setupFilesAfterEnv` thì gây `EPERM` khi các worker cùng ghi một file cache, nên không dùng. CI không bị ảnh hưởng. Không tăng `testTimeout` để che lỗi này.
+Số đo trên máy Huy (Windows, 20 luồng, 323 ca, 27/11/2026), mỗi lần sau `npx jest --clearCache`:
+
+| Cấu hình | Kết quả |
+|---|---|
+| Trước khi sửa, `npx jest --ci` | Hỏng 32–33 ca, có lần `EPERM` |
+| Trước khi sửa, cache đã ấm, 19 worker | Hỏng 14 ca; 50% worker thì qua |
+| Chỉ `jest.setup.ts`, 50% worker | Hỏng 14–22 ca, đều ở 4 file test route |
+| Chỉ `preloadRoutes`, 50% worker | Hỏng 7–9 ca |
+| Cả hai, 19 worker | 1 lần qua, rồi hỏng 3 và 1 ca (có `EPERM`) |
+| Cả hai, `maxWorkers: "50%"` (`npx jest --ci`) | Qua 323/323 ba lần liền (53–77 giây); cache ấm 13 giây |
+| Cả hai, `--runInBand` | Qua 323/323 (63 giây) |
+
+Số đo lại trên cùng máy với 482 ca (28/11/2026, còn khoảng 2,4 GB RAM trống), cả ba chỗ đã có:
+
+| Cấu hình | Kết quả |
+|---|---|
+| `maxWorkers: "50%"` (10 worker), 5 lượt | Qua 1 lượt; các lượt khác hỏng 14–29 ca (một lượt 15 ca và 1 suite lỗi khi chạy). Lượt đã xem từng ca (24 ca hỏng): đều hết giờ ở 7 file test route |
+| `maxWorkers: 4`, 6 lượt | Qua 5 lượt (74–134 giây); một lượt hỏng 2 ca, là ca đầu của `TutorProfileScreen` và `NeedFormScreen`, không phải file route |
+
+Lượt rà #269 của Đính (máy Đính, 4 worker) vẫn có 1 ca hết giờ: ca đầu của `students/navigation.test.tsx` (5.190 ms). Đo riêng file đó trên máy Huy: chỉ nạp cây route thì ca đầu vẫn mất 6,2 giây, các ca sau 0,1–0,25 giây. Lần render đầu của PH01 sau khi nạp mất 1,1–2,6 giây, lần thứ hai khoảng 40 ms, nên phần còn lại là lần render đầu chứ không phải biên dịch. Thêm bước render một lần vào `preloadRoutes` thì lần render đầu của PH01 còn 0,37–0,42 giây (29/11/2026).
+
+| Cấu hình (482 ca, `maxWorkers: 4`, 29/11/2026) | Kết quả |
+|---|---|
+| `preloadRoutes` có render một lần, 3 lượt liên tiếp | Qua 482/482 cả 3 lượt (63, 81, 84 giây). Ca chậm nhất khoảng 3,1 giây, là các ca chờ lệnh đọc tự thử lại (lỗi tải), không phải ca đầu của file |
+
+Các file màn hình (dùng `renderScreen`, không dùng `renderRouter`) chưa có bước render một lần. Trước thay đổi này, ca đầu của vài file nặng (GS02, PH04, GS03) có lúc hết giờ khi cache trống, trên máy Huy và trên CI (#265). Trong 3 lượt trên không gặp lại, nhưng chưa có bằng chứng là đã hết. Hỏng kiểu hết giờ ở chỗ khác là lỗi thật, không phải lỗi cache.
 
 ## Quy tắc
 - Action pin theo commit SHA, image pin theo digest. Dependabot đề xuất bản mới qua PR.

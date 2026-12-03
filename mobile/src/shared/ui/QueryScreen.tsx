@@ -31,11 +31,6 @@ type Props<T> = {
    * argument. The empty state still shows the warning on top.
    */
   placesStaleNotice?: boolean;
-  /**
-   * Shown below the body in every state, including loading and a failed first read. For ways out
-   * that must not depend on the data, such as PH01's temporary "Bảo mật" until the Account tab exists.
-   */
-  footer?: ReactNode;
   children: (data: T, staleNotice: ReactNode) => ReactNode;
 };
 
@@ -44,21 +39,24 @@ type Props<T> = {
  * FR-37): loading, empty, system error with retry, lost access, not found, and stale data after a
  * failed refresh. A 401 is handled by the session (M3), so nothing is shown for it here.
  */
-export function QueryScreen<T>({ title, onBack, query, empty, placesStaleNotice, footer, children }: Props<T>) {
+export function QueryScreen<T>({ title, onBack, query, empty, placesStaleNotice, children }: Props<T>) {
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.container}>
         <TopAppBar title={title} onBack={onBack} />
-        <Body query={query} empty={empty} placesStaleNotice={placesStaleNotice}>
+        <QueryBody query={query} empty={empty} placesStaleNotice={placesStaleNotice}>
           {children}
-        </Body>
-        {footer}
+        </QueryBody>
       </View>
     </SafeAreaView>
   );
 }
 
-function Body<T>({ query, empty, placesStaleNotice, children }: Omit<Props<T>, "title" | "onBack" | "footer">) {
+/**
+ * The states of `QueryScreen` without its frame, for a second query inside a screen, such as PH03's
+ * needs below the child switcher, whose approved frames keep the switcher while the needs load or fail.
+ */
+export function QueryBody<T>({ query, empty, placesStaleNotice, children }: Omit<Props<T>, "title" | "onBack">) {
   if (query.isPending) {
     return (
       <View style={styles.center} accessibilityLiveRegion="polite">
@@ -67,7 +65,9 @@ function Body<T>({ query, empty, placesStaleNotice, children }: Omit<Props<T>, "
       </View>
     );
   }
-  if (query.isError && query.data === undefined) {
+  // Lost access wins over data already loaded (INV-06, Codex review of #295): a refresh that answers 403 or 404
+  // shows the approved state and drops the old content, never "Đang hiển thị dữ liệu đã tải trước đó."
+  if (query.isError && (query.data === undefined || isLostAccess(query.error))) {
     return <LoadError error={query.error} retry={() => void query.refetch()} />;
   }
   const data = query.data as T;
@@ -85,6 +85,11 @@ function Body<T>({ query, empty, placesStaleNotice, children }: Omit<Props<T>, "
       {isEmpty ? <Notice tone="info" message={empty.message} action={empty.action} /> : children(data, staleNotice)}
     </>
   );
+}
+
+/** 403 or 404 from the server: the reader may no longer see what was loaded before. */
+export function isLostAccess(error: unknown): boolean {
+  return error instanceof ApiError && (error.kind === "forbidden" || error.kind === "not-found");
 }
 
 function LoadError({ error, retry }: { error: Error | null; retry: () => void }) {

@@ -2,6 +2,7 @@ package com.tutorbridge.identity.api;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -37,13 +38,13 @@ public interface Parties {
      */
     Optional<PublicTutor> currentPublicTutor(UUID tutorId);
 
-    /** Most children one parent's lists read (listOffers, TB-18 Q6); more is refused, never cut short. */
-    int MAX_OWN_STUDENTS = 50;
+    /** Most children one parent has (CR-015, Đính on #232): createStudent refuses the 11th (TB-18 Q6). */
+    int MAX_OWN_STUDENTS = 10;
 
     /**
      * The students of this parent account while it is an ACTIVE parent, otherwise none. At most
-     * {@link #MAX_OWN_STUDENTS} (INV-81): a parent with more fails with an IllegalStateException rather than
-     * see part of their offers, until UC02 sets a bound (TB-18 Q6).
+     * {@link #MAX_OWN_STUDENTS} (INV-81), which createStudent enforces (CR-015); should a parent still have
+     * more, this fails with an IllegalStateException rather than show part of their offers.
      */
     List<UUID> ownStudentIds(UUID parentId);
 
@@ -52,6 +53,12 @@ public interface Parties {
      * only metadata, and reading its target checks access again. Empty for an unknown student.
      */
     Optional<UUID> parentOf(UUID studentId);
+
+    /**
+     * The display names of these students, for the parties of their classes (OP-25, #97): the classes module
+     * checks who may read the class before it asks. An unknown id has no entry.
+     */
+    Map<UUID, String> studentDisplayNames(Collection<UUID> studentIds);
 
     boolean isActiveTutor(UUID accountId);
 

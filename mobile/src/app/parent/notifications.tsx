@@ -1,0 +1,14 @@
+// COM01 Hộp thông báo. The role area's layout already requires a PARENT session.
+import { useRouter } from "expo-router";
+import { NotificationsScreen } from "@/features/notifications/screens/NotificationsScreen";
+
+export default function NotificationsRoute() {
+  const router = useRouter();
+  return (
+    <NotificationsScreen
+      role="PARENT"
+      onOpenClass={(classId) => router.push({ pathname: "/parent/classes/[classId]", params: { classId } })}
+      onOpenOffer={(offerId) => router.push({ pathname: "/parent/offers/[offerId]", params: { offerId } })}
+    />
+  );
+}

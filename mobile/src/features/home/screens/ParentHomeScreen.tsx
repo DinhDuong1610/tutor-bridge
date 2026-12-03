@@ -1,26 +1,49 @@
 // PH01 Trang chủ phụ huynh (UC02, FR-03). Thiết kế: docs/design/ui/screens/PH01.md
-// TB-14a: chỉ phần đọc được hôm nay (listStudents). Các khối nhu cầu, đề nghị, buổi sắp tới, thông báo
-// ẩn tới khi Issue backend của chúng merge (Đính, #14, 15/11/2026).
+// TB-14a: thanh chọn con (listStudents). #70: khối nhu cầu (Đính, 22/11/2026). #14: buổi sắp tới và số lớp đang
+// học trong bảng chọn con, đề nghị đang chờ trong "Việc đang chờ" và "Thông báo mới" (Đính, 01/12/2026).
 import type { ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { useActiveClassCounts, useAllClasses } from "@/features/classes/api";
+import { UpcomingSessions } from "@/features/classes/components/UpcomingSessions";
+import { HomeNotifications } from "@/features/notifications/components/HomeNotifications";
 import { useStudents } from "@/features/students/api";
-import { useSelectedStudent } from "@/features/students/selection";
+import { HomeNeeds } from "@/features/needs/components/HomeNeeds";
+import { studentChoices, useSelectedStudent } from "@/features/students/selection";
 import { Button } from "@/shared/ui/Button";
 import { Notice } from "@/shared/ui/Notice";
 import { QueryScreen } from "@/shared/ui/QueryScreen";
-import { StudentSwitcher, type StudentChoice } from "@/shared/ui/StudentSwitcher";
+import { StudentSwitcher } from "@/shared/ui/StudentSwitcher";
 import { colors, spacing, typography } from "@/shared/ui/theme";
 
 type Props = {
   onAddStudent: () => void;
   onManageStudents: () => void;
-  /** Temporary way in to AUTH06 until the Account tab exists (#119); goes with the tab bar. */
-  onSecurity: () => void;
+  /** PH04 for a new need of the child being viewed (PH01 "Con chưa có nhu cầu"). */
+  onCreateNeed: () => void;
+  /** PH04 for the child's draft (PH01 "Nhu cầu nháp", "Tiếp tục nhập"). */
+  onContinueNeed: (needId: string) => void;
+  /** COM01, from "Xem tất cả thông báo" of "Thông báo mới" (#14 Q2). */
+  onNotifications: () => void;
+  /** CL02 of a class, from "Buổi sắp tới" (Đính, #14 Q1, 01/12/2026). */
+  onClassSessions: (classId: string) => void;
+  /** PH09's offer screen, from a waiting offer in "Việc đang chờ" (#14 Q2). */
+  onOpenOffer: (offerId: string) => void;
+  /** For tests; "còn 2 ngày" counts from the device clock otherwise. */
+  now?: Date;
 };
 
 type StudentItem = { id: string; displayName: string; grade: number };
 
-export function ParentHomeScreen({ onAddStudent, onManageStudents, onSecurity }: Props) {
+export function ParentHomeScreen({
+  onAddStudent,
+  onManageStudents,
+  onNotifications,
+  onClassSessions,
+  onOpenOffer,
+  now,
+  onCreateNeed,
+  onContinueNeed,
+}: Props) {
   const students = useStudents();
   return (
     // The approved "Dữ liệu cũ" frame puts the warning below the child switcher, not above it.
@@ -28,9 +51,8 @@ export function ParentHomeScreen({ onAddStudent, onManageStudents, onSecurity }:
       title="Tổng quan"
       query={students}
       placesStaleNotice
-      // Outside the data so it stays while the list loads or fails (Codex review of #192): the
-      // parent can still change the password or sign out.
-      footer={<Button variant="secondary" title="Bảo mật" onPress={onSecurity} />}
+      // The tab bar (#205) replaces the temporary buttons; it is outside the data, so the parent still reaches
+      // Tài khoản while the list loads or fails (Codex review of #192).
     >
       {(data, staleNotice) => (
         <Home
@@ -41,6 +63,12 @@ export function ParentHomeScreen({ onAddStudent, onManageStudents, onSecurity }:
           staleNotice={staleNotice}
           onAddStudent={onAddStudent}
           onManageStudents={onManageStudents}
+          onCreateNeed={onCreateNeed}
+          onContinueNeed={onContinueNeed}
+          onClassSessions={onClassSessions}
+          onOpenOffer={onOpenOffer}
+          onNotifications={onNotifications}
+          now={now}
         />
       )}
     </QueryScreen>
@@ -52,7 +80,13 @@ function Home({
   staleNotice,
   onAddStudent,
   onManageStudents,
-}: Omit<Props, "onSecurity"> & { items: StudentItem[]; staleNotice: ReactNode }) {
+  onCreateNeed,
+  onContinueNeed,
+  onClassSessions,
+  onOpenOffer,
+  onNotifications,
+  now,
+}: Props & { items: StudentItem[]; staleNotice: ReactNode }) {
   const { selected, select } = useSelectedStudent(items);
 
   if (!selected) {
@@ -67,19 +101,68 @@ function Home({
     );
   }
 
-  const choices: StudentChoice[] = items.map((student) => ({
-    id: student.id,
-    name: student.displayName,
-    label: `${student.displayName}, lớp ${student.grade}`,
-    // The approved sheet also counts classes and offers; those APIs are not merged yet (TBD in handoff).
-    detail: `Lớp ${student.grade}.`,
-  }));
+  return (
+    <ChildHome
+      items={items}
+      selected={selected}
+      select={select}
+      staleNotice={staleNotice}
+      onManageStudents={onManageStudents}
+      onCreateNeed={onCreateNeed}
+      onContinueNeed={onContinueNeed}
+      onClassSessions={onClassSessions}
+      onOpenOffer={onOpenOffer}
+      onNotifications={onNotifications}
+      now={now}
+    />
+  );
+}
+
+function ChildHome({
+  items,
+  selected,
+  select,
+  staleNotice,
+  onManageStudents,
+  onCreateNeed,
+  onContinueNeed,
+  onClassSessions,
+  onOpenOffer,
+  onNotifications,
+  now,
+}: Pick<Props, "onManageStudents" | "onCreateNeed" | "onContinueNeed" | "onClassSessions" | "onOpenOffer" | "onNotifications" | "now"> & {
+  items: StudentItem[];
+  selected: StudentItem;
+  select: (studentId: string) => void;
+  staleNotice: ReactNode;
+}) {
+  const counts = useActiveClassCounts(items.map((student) => student.id));
+  const classes = useAllClasses(selected.id);
+  const choices = studentChoices(items, counts);
 
   return (
     // Edge to edge so the switcher bar spans the screen as in Figma 18:471; the rest keeps the padding.
     <ScrollView style={styles.edgeToEdge} contentContainerStyle={styles.content}>
       <StudentSwitcher choices={choices} selectedId={selected.id} onSelect={select} onManage={onManageStudents} />
       {staleNotice ? <View style={styles.padded}>{staleNotice}</View> : null}
+      <View style={styles.padded}>
+        {/* Figma 18:471: "Buổi sắp tới" first, then "Việc đang chờ". Keyed by the child (AC-UC02-01). */}
+        <UpcomingSessions key={selected.id} role="PARENT" childName={selected.displayName} query={classes} onSessions={onClassSessions} />
+      </View>
+      <View style={styles.padded}>
+        <HomeNeeds
+          key={selected.id}
+          student={selected}
+          onCreateNeed={onCreateNeed}
+          onContinueNeed={onContinueNeed}
+          onOpenOffer={onOpenOffer}
+          now={now}
+        />
+      </View>
+      <View style={styles.padded}>
+        {/* Frame 18:2: last, after "Việc đang chờ". The inbox is the parent's, not the child's. */}
+        <HomeNotifications role="PARENT" onNotifications={onNotifications} />
+      </View>
     </ScrollView>
   );
 }

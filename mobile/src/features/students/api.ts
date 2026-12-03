@@ -65,6 +65,7 @@ export function useUpdateStudent() {
         body: changes,
       }),
     ),
+    { commandType: "PATCH_STUDENT" },
   );
   const updated = command.state === "confirmed" ? command.result : undefined;
   useEffect(() => {
@@ -89,6 +90,7 @@ export function useCreateStudent() {
         body: { displayName: input.displayName, grade: GRADE, shortGoal: input.shortGoal },
       }),
     ),
+    { commandType: "CREATE_STUDENT" },
   );
   const created = command.state === "confirmed" ? command.result : undefined;
   useEffect(() => {

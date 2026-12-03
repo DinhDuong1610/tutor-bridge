@@ -13,7 +13,7 @@ import { FormField } from "@/shared/ui/form-field";
 import { Notice } from "@/shared/ui/notice";
 import { cn } from "@/shared/lib/utils";
 import type { DecisionAnswer, DecisionInput } from "./actions";
-import { decisionForm, type DecisionForm } from "./schemas";
+import { CONTACT_CHECK, decisionScreen, toDecision, type DecisionForm, type DecisionScreen } from "./schemas";
 import { RESULTS, recordedLine } from "./status";
 
 type Props = {
@@ -35,9 +35,9 @@ const STALE = "Dữ liệu đã thay đổi từ lúc bạn mở. Tải lại đ
  */
 export function DecisionForm({ verificationId, profileVersionId, etag, scope, action }: Props) {
   const router = useRouter();
-  const form = useForm<DecisionForm>({
-    resolver: zodResolver(decisionForm),
-    defaultValues: { result: undefined, scope, reason: "" },
+  const form = useForm<DecisionScreen>({
+    resolver: zodResolver(decisionScreen),
+    defaultValues: { result: undefined, scope, reason: "", descriptionChecked: false },
   });
   const command = useServerCommand(action);
   const otherErrors = useServerFieldErrors(command.result, form.setError, ["result", "scope", "reason"]);
@@ -66,7 +66,8 @@ export function DecisionForm({ verificationId, profileVersionId, etag, scope, ac
   return (
     <form
       noValidate
-      onSubmit={form.handleSubmit((values) => {
+      onSubmit={form.handleSubmit((screenValues) => {
+        const values = toDecision(screenValues);
         setSentEtag(etag);
         setSentResult(values.result);
         command.submit({ ...values, verificationId, profileVersionId, etag });
@@ -96,6 +97,23 @@ export function DecisionForm({ verificationId, profileVersionId, etag, scope, ac
           </p>
         ) : null}
       </fieldset>
+      <div className="flex flex-col gap-1.5">
+        <label className="flex cursor-pointer items-start gap-3">
+          <input
+            type="checkbox"
+            className="mt-1 size-4 accent-primary"
+            aria-invalid={form.formState.errors.descriptionChecked ? true : undefined}
+            aria-describedby={form.formState.errors.descriptionChecked ? "contact-error" : undefined}
+            {...form.register("descriptionChecked")}
+          />
+          <span>{CONTACT_CHECK}</span>
+        </label>
+        {form.formState.errors.descriptionChecked ? (
+          <p id="contact-error" role="alert" className="text-sm text-destructive">
+            Lỗi: {form.formState.errors.descriptionChecked.message}
+          </p>
+        ) : null}
+      </div>
       <FormField
         id="scope"
         label="Phạm vi đã kiểm"

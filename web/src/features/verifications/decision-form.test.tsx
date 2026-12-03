@@ -26,7 +26,13 @@ function renderForm(action: Action, etag = '"3"') {
   return { rerender: (next: string) => view.rerender(<DecisionForm {...props} etag={next} />) };
 }
 
+const CONTACT = "Mô tả không chứa thông tin liên hệ (số điện thoại, email, mạng xã hội)";
+const CONTACT_FOUND =
+  "Lỗi: Chỉ xác minh khi mô tả không có thông tin liên hệ. Có liên hệ thì chọn Yêu cầu bổ sung và ghi lý do.";
+
+/** Picks the result; for "Xác minh" the verifier has checked the description first (#210). */
 async function decide(result: string, reason = "Bằng tốt nghiệp sư phạm Toán khớp phạm vi.") {
+  if (result === "Xác minh") await userEvent.click(screen.getByRole("checkbox", { name: CONTACT }));
   await userEvent.click(screen.getByRole("radio", { name: new RegExp(`^${result}`) }));
   await userEvent.type(screen.getByLabelText("Lý do"), reason);
   await userEvent.click(screen.getByRole("button", { name: "Ghi kết quả" }));
@@ -166,5 +172,43 @@ describe("AD04 decision form", () => {
 
     expect(await screen.findByText(/Đã ghi kết quả: Từ chối/)).toBeTruthy();
     expect(action.mock.calls[1][1]).toBe(action.mock.calls[0][1]);
+  });
+
+  describe("the description holds no contact before a class (BR07, #210)", () => {
+    it("refuses to verify until the verifier has checked the description, and sends nothing", async () => {
+      const action = vi.fn<Action>();
+      renderForm(action);
+
+      await userEvent.click(screen.getByRole("radio", { name: /^Xác minh/ }));
+      await userEvent.type(screen.getByLabelText("Lý do"), "Bằng khớp phạm vi.");
+      await userEvent.click(screen.getByRole("button", { name: "Ghi kết quả" }));
+
+      expect(await screen.findByText(CONTACT_FOUND)).toBeTruthy();
+      expect(screen.getByRole("checkbox", { name: CONTACT }).getAttribute("aria-invalid")).toBe("true");
+      expect(action).not.toHaveBeenCalled();
+    });
+
+    it("asks for more information without the check, which never reaches the server", async () => {
+      const action = vi.fn<Action>().mockResolvedValue(confirmed("PENDING"));
+      renderForm(action);
+
+      await decide("Yêu cầu bổ sung", "Mô tả có số điện thoại, xin bỏ đi.");
+
+      await waitFor(() => expect(action).toHaveBeenCalledTimes(1));
+      expect(screen.queryByText(CONTACT_FOUND)).toBeNull();
+      expect(action.mock.calls[0][0]).not.toHaveProperty("descriptionChecked");
+    });
+
+    it("sends only the contract fields once the check is ticked", async () => {
+      const action = vi.fn<Action>().mockResolvedValue(confirmed("VERIFIED"));
+      renderForm(action);
+
+      await decide("Xác minh");
+
+      await waitFor(() => expect(action).toHaveBeenCalledTimes(1));
+      expect(Object.keys(action.mock.calls[0][0]).sort()).toEqual(
+        ["etag", "profileVersionId", "reason", "result", "scope", "verificationId"],
+      );
+    });
   });
 });

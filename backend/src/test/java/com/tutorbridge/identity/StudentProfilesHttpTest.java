@@ -1,6 +1,7 @@
 package com.tutorbridge.identity;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -8,14 +9,23 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.tutorbridge.Concurrently;
 import com.tutorbridge.Contract;
 import com.tutorbridge.HttpTest;
+import com.tutorbridge.PostgresTestSupport;
 import com.tutorbridge.WebDebugLogging;
 import com.tutorbridge.platform.api.Actor;
 import com.tutorbridge.platform.api.IdempotencyKey;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.Timestamp;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -134,6 +144,80 @@ class StudentProfilesHttpTest extends HttpTest {
         create(parent, key(), profile("Minh", ""))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("ACCESS_UNAVAILABLE"));
+    }
+
+    @Test
+    void CR_015_the_11th_child_is_409_and_leaves_no_profile_and_no_receipt() throws Exception {
+        Actor parent = newActor(Actor.Role.PARENT);
+        for (int i = 1; i <= 10; i++) {
+            createdId(parent, "Con " + i);
+        }
+
+        create(parent, key(), profile("Con 11", ""))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("STUDENT_LIMIT_REACHED"));
+
+        assertThat(childrenOf(parent.accountId())).isEqualTo(10);
+        assertThat(createReceiptsOf(parent.accountId())).isEqualTo(10);
+        // The bound is per parent.
+        createdId(newActor(Actor.Role.PARENT), "Hoa");
+    }
+
+    @Test
+    void CR_015_INV_20_the_10th_create_sent_again_with_its_key_replays_its_profile() throws Exception {
+        Actor parent = newActor(Actor.Role.PARENT);
+        for (int i = 1; i <= 9; i++) {
+            createdId(parent, "Con " + i);
+        }
+        String key = key();
+        String tenth = read(create(parent, key, profile("Con 10", "")).andExpect(status().isCreated()))
+                .get("id").asString();
+
+        String again = read(create(parent, key, profile("Con 10", "")).andExpect(status().isCreated()))
+                .get("id").asString();
+
+        assertThat(again).isEqualTo(tenth);
+        assertThat(childrenOf(parent.accountId())).isEqualTo(10);
+    }
+
+    /**
+     * CR-015: a create waits for another transaction that holds the parent and adds the 10th child, then
+     * counts it. The other one takes only a share lock, as createStudent did before the bound: under that
+     * lock two creates did not wait for each other, both counted 9 and both added a child.
+     */
+    @Test
+    void CR_015_a_create_waits_for_one_adding_the_10th_child_and_is_refused() throws Exception {
+        Actor parent = newActor(Actor.Role.PARENT);
+        for (int i = 1; i <= 9; i++) {
+            createdId(parent, "Con " + i);
+        }
+        CompletableFuture<Integer> waiting;
+        try (Connection gate = DriverManager.getConnection(
+                PostgresTestSupport.jdbcUrl(), "tutorbridge_app", PostgresTestSupport.APP_PASSWORD)) {
+            gate.setAutoCommit(false);
+            try (var lock = gate.prepareStatement("select 1 from accounts where id = ? for share")) {
+                lock.setObject(1, parent.accountId());
+                lock.execute();
+            }
+            try (var insert = gate.prepareStatement("""
+                    insert into students(id, parent_id, display_name, grade, short_goal, revision, created_at)
+                    values (?, ?, 'Con 10', 8, '', 1, ?)
+                    """)) {
+                insert.setObject(1, UUID.randomUUID());
+                insert.setObject(2, parent.accountId());
+                insert.setTimestamp(3, Timestamp.from(Instant.now()));
+                insert.execute();
+            }
+            waiting = Concurrently.supply(() -> statusOf(parent, profile("Con 11", "")));
+            await().atMost(Duration.ofSeconds(4)).pollInterval(Duration.ofMillis(20)).until(() -> jdbc.sql("""
+                    select count(*) from pg_stat_activity
+                    where wait_event_type = 'Lock' and query like '%from accounts%for no key update%'
+                    """).query(Integer.class).single() == 1);
+            gate.commit();
+        }
+
+        assertThat(waiting.get(30, TimeUnit.SECONDS)).isEqualTo(409);
+        assertThat(childrenOf(parent.accountId())).isEqualTo(10);
     }
 
     // listStudents
@@ -364,6 +448,19 @@ class StudentProfilesHttpTest extends HttpTest {
             request = request.contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(body));
         }
         return mvc.perform(request).andExpect(Contract.matches());
+    }
+
+    private int statusOf(Actor parent, Map<String, ?> body) {
+        try {
+            return create(parent, key(), body).andReturn().getResponse().getStatus();
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private int createReceiptsOf(UUID parent) {
+        return jdbc.sql("select count(*) from command_receipts where actor_id = ? and command_type = 'CREATE_STUDENT'")
+                .param(parent).query(Integer.class).single();
     }
 
     private String createdId(Actor parent, String name) throws Exception {

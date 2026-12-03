@@ -3,8 +3,8 @@
  * docs/design/ui/screens/COM01.md. A title never names the child, the price or other private data
  * (UC15): the event type alone decides it.
  *
- * The event types are those PR #237 delivers. `eventType` is a free string in the contract, so the
- * table is a proposal (TBD in COM01.md).
+ * The event types are those PR #237 delivers. `eventType` is a free string in the contract; Đính approved
+ * this table on 03/12/2026 (#74).
  */
 export type InboxRole = "PARENT" | "TUTOR";
 

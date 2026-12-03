@@ -41,7 +41,7 @@ export function weeklySummary(week: WeekPattern): string {
   const days = DAY_NAMES.flatMap((name, day) =>
     week[day].length === 0 ? [] : [`${name} ${week[day].map(label).join(" và ")}`],
   );
-  // TBD #69 (Đính): no approved copy for a week with no free time; this is the proposal.
+  // A week with no free time: wording approved by Đính on 03/12/2026 (#69).
   return days.length === 0 ? "Mỗi tuần: không có giờ rảnh." : `Mỗi tuần: ${days.join("; ")}.`;
 }
 

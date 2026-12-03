@@ -249,13 +249,9 @@ public class OfferService {
      * revision of If-Match, before its deadline, ends; a final one stays as it is (no silent reversal).
      */
     public Receipted<Offer> respond(Actor actor, Response response, UUID offerId, IdempotencyKey key,
-            WritePrecondition.Expected expected, String reasonCode, boolean hasReasonText) {
+            WritePrecondition.Expected expected, String reasonCode) {
         requireRole(actor, response.role);
         // Before the receipt, so a refused body leaves nothing.
-        if (hasReasonText) {
-            // Q4 (#231): Lát 1 keeps the code only; free text before an agreement may carry contacts (BR07).
-            throw invalid("reason", "Chưa nhận lý do dạng chữ. Hãy chọn một lý do có sẵn.");
-        }
         if (!response.reasons.contains(reasonCode)) {
             throw invalid("reasonCode", "Lý do này không dùng được cho thao tác này.");
         }

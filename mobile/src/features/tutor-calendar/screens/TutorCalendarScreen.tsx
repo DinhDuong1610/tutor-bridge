@@ -140,7 +140,7 @@ function CalendarEditor({
             <Text style={styles.muted}>{`Tổng ${freeCount(windows)} khoảng rảnh trong 8 tuần (tối đa 200).`}</Text>
           </PaperCard>
           {freeCount(windows) === 0 ? (
-            // TBD #69 (Đính): no approved copy for confirming a calendar with no free time; this is the proposal.
+            // Confirming a calendar with no free time: wording approved by Đính on 03/12/2026 (#69).
             <Notice tone="warning" message="Sau khi xác nhận, phụ huynh sẽ không tìm thấy bạn cho tới khi bạn thêm lịch rảnh." />
           ) : null}
           <Notice tone="info" message="Buổi đã đặt giữ nguyên. Lịch rảnh mới chỉ dùng cho đề nghị mới." />

@@ -66,8 +66,8 @@ Nguyên văn trong Figma; câu chung lấy từ [04](../04-trang-thai-cau-chu.md
 - Áp dụng v2 "Xưởng hình giấy" (#278, PR 5), chỉ đổi phần nhìn: nội dung trên tờ giấy trắng (`PaperCard`), tiêu đề mục có đường kẻ (`SectionHeader`), nút có mép giấy. Huy giao agent chọn ngày 30/11/2026, Đính rà trong PR: giữ nguyên câu chữ và hành vi đã duyệt; phần frame cần dữ liệu hoặc chức năng chưa có thì bỏ (#278 quyết định 3).
 - Mỗi thông báo là một tờ giấy; chưa đọc nền `accentSurface` (vẫn có chấm, chữ đậm và chữ "Chưa đọc"); khi nhấn đổi nền, không mờ đi.
 - Bỏ nút "Đánh dấu đã đọc" toàn bộ, bộ lọc "Tất cả / Chưa đọc / Đề nghị / Lớp học", nhóm "Hôm nay / Trước đó" và icon theo loại: chức năng hoặc câu chữ mới. Chỉ sửa style của `NotificationsScreen.tsx`, để #280 (TB-74) gộp không xung đột.
-- TBD: eventType là chuỗi tự do: bảng eventType sang câu chữ là đề xuất.
-- TBD: Thông báo "kết quả xác minh" có trong Lát 1 không.
+- `eventType` là chuỗi tự do. Đính duyệt bảng `eventType` sang câu chữ trong `eventTitle.ts` ngày 03/12/2026 (#74).
+- Thông báo "kết quả xác minh" không thuộc Lát 1 (Đính, 03/12/2026, #74): gia sư xem trạng thái ở GS01. Làm sau Lát 1 ở #314.
 - Câu Figma không có, Đính chốt ngày 28/11/2026 (#74):
   - gia sư nhận `OFFER_EXPIRED`: "Một đề nghị nhận lớp đã hết hạn" (phụ huynh vẫn dùng câu Figma "Một đề nghị của bạn đã hết hạn");
   - `eventType` app chưa biết: "Bạn có thông báo mới". Vẫn hiện và vẫn đánh dấu đã đọc được, không ẩn.

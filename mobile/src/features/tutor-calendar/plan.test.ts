@@ -33,7 +33,7 @@ describe("GS04 plan", () => {
     );
   });
 
-  it("says a week with no slot has no free time (TBD #69, proposed wording)", () => {
+  it("says a week with no slot has no free time (#69, approved 03/12/2026)", () => {
     expect(weeklySummary(week({}))).toBe("Mỗi tuần: không có giờ rảnh.");
   });
 

@@ -33,6 +33,20 @@ class StudentRepository {
                 .param(accountId).query((rs, n) -> 1).optional().isPresent();
     }
 
+    /**
+     * {@link #lockActiveParent} for createStudent: a write lock, so two creates of one parent take turns and
+     * the second counts the first's student (CR-015). NO KEY UPDATE leaves the foreign key checks free.
+     */
+    boolean lockActiveParentToAdd(UUID accountId) {
+        return jdbc.sql("select 1 from accounts where id = ? and role = 'PARENT' and status = 'ACTIVE' for no key update")
+                .param(accountId).query((rs, n) -> 1).optional().isPresent();
+    }
+
+    int countByParent(UUID parentId) {
+        return jdbc.sql("select count(*) from students where parent_id = ?").param(parentId).query(Integer.class)
+                .single();
+    }
+
     void insert(UUID id, UUID parentId, String displayName, int grade, String shortGoal, Instant now) {
         jdbc.sql("""
                 insert into students(id, parent_id, display_name, grade, short_goal, revision, created_at)

@@ -168,7 +168,7 @@ export function useAcceptOffer() {
   return command;
 }
 
-/** The reasons a tutor gives (ReasonInput). The note for the parent waits for #231 (Đính, #72). */
+/** The reasons a tutor gives (ReasonInput): a code only, with no note for the parent (Đính, #231). */
 export type RejectReason = "NOT_AVAILABLE" | "DECLINED" | "OTHER";
 
 /** rejectOffer (TX06) with the chosen reason code only, against the ETag on screen (INV-23, INV-20). */

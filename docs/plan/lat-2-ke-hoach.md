@@ -48,13 +48,16 @@ Giữ các quy tắc cũ: mỗi lần chỉ một PR sửa hợp đồng (#326 r
 | 4: 28/12–02/01 | #336; bắt đầu #337 | #333; bắt đầu #338 |
 | 5: 04–09/01 | #337; #339 | #338; #339 |
 
+## Đã chốt
+Đính chọn ngày 04/12/2026, theo đề xuất của agent:
+1. **Chia gói trong `materials`.** Áp quy tắc "hai người không làm cùng một mô-đun trong một tuần" theo bốn gói riêng: `materials/source` (TX07, TX08), `materials/access` (TX09: grant, thu hồi, kiểm quyền khi đọc, proxy tệp gốc; `source` gọi vào qua API của gói), `materials/planning` (TX10, TX12–TX15) và `materials/worker` (`/internal/v1`, TX11). Gói này không gọi thẳng bảng của gói kia.
+2. **Tải nội dung học liệu** (#326): giống #159 của minh chứng: PUT nội dung qua backend sau `ObjectStore`, có `Idempotency-Key`, 409 khi ticket hết hạn hoặc đã đóng.
+3. **Kiểm tệp:** chỉ kiểm cấu trúc như #12 (loại, kích thước, PDF có văn bản, không macro, không mã hóa). Quét mã độc thật để tới trước khi dùng dữ liệu thật.
+
 ## Câu hỏi TBD
-1. **Chia gói trong `materials`.** Toàn bộ backend Lát 2 nằm trong mô-đun `materials`, mà quy tắc trong `git-workflow` cấm hai người làm cùng một mô-đun trong một tuần. Agent đề xuất coi bốn gói là bốn phần riêng khi áp quy tắc này: `materials/source` (TX07, TX08), `materials/access` (TX09: grant, thu hồi, kiểm quyền khi đọc, proxy tệp gốc; `source` gọi vào qua API của gói), `materials/planning` (TX10, TX12–TX15) và `materials/worker` (`/internal/v1`, TX11). Bảng tuần ở trên giả định Đính đồng ý. Nếu không, phải làm lần lượt, và Lát 2 dài thêm khoảng 2 tuần. **Đính chọn.**
-2. **Tải nội dung học liệu** (#326): làm giống #159 hay theo cách khác? Agent đề xuất giống #159. **Đính chọn.**
-3. **Kiểm tệp:** chỉ kiểm cấu trúc như #12, để quét mã độc thật tới trước khi dùng dữ liệu thật? **Đính chọn.**
-4. **File hợp đồng nội bộ** (#327): file riêng hay chung `contracts/openapi.yaml`? Huy đề xuất, Đính duyệt.
-5. **Thư viện trích xuất PDF, DOCX** (#331): Huy chọn.
-6. **Phản hồi khi AI tắt** (#335): hợp đồng hiện có đủ chưa? Huy tra rồi đề xuất.
+1. **File hợp đồng nội bộ** (#327): file riêng hay chung `contracts/openapi.yaml`? Huy đề xuất, Đính duyệt.
+2. **Thư viện trích xuất PDF, DOCX** (#331): Huy chọn.
+3. **Phản hồi khi AI tắt** (#335): hợp đồng hiện có đủ chưa? Huy tra rồi đề xuất.
 
 ## Rủi ro kế hoạch
 - Thiết kế (#325) là đường găng của mọi Issue giao diện, và cùng một người còn làm #326, #332, #334, #336. Nếu trễ thì Huy làm trước backend #335 hoặc phần test của #339.

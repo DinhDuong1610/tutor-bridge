@@ -29,6 +29,7 @@ npm test
 |---|---|---|---|---|
 | Bộ AT và `m7.*` | 154 | 0 | 0 | 5 báo cáo XML ở `backend/build/test-results/test/` ngay sau lệnh có bộ lọc; Gradle `BUILD SUCCESSFUL`, 1 phút 13 giây |
 | Toàn bộ backend trước sửa test | 1002 | 0 | 1 | 93 báo cáo XML, tổng 1003 ca; Gradle `BUILD SUCCESSFUL`, 3 phút 28 giây |
+| Toàn bộ backend sau sửa test | 1003 | 0 | 0 | 93 báo cáo XML, `BUILD SUCCESSFUL`, 4 phút 26 giây; xem phiên bản/lệnh bên dưới |
 | `npm ci` | Thành công | | | Exit 0, cài 1.568 package |
 | `npm run lint` | Thành công | | | Exit 0 |
 | `npm run typecheck` | Thành công | | | Exit 0 |
@@ -49,7 +50,16 @@ Ca bị bỏ qua: `NeedConfirmHttpTest.Q5_free_time_already_past_today_does_not_
 - Chạy toàn lớp sau sửa: 12 đạt, 0 lỗi, 0 bỏ qua. Gradle báo `BUILD SUCCESSFUL`; thời gian tường báo 2 giờ 38 phút 48 giây có một khoảng không có phản hồi công cụ, không dùng làm số đo hiệu năng.
 - Kiểm đối chứng: tạm bỏ `max(..., now)` ở bước cắt khoảng giờ của `NeedService.requireEnoughSlots`, chạy riêng ca `Q5_free_time_already_past_today_does_not_count`. Ca hỏng với `Status expected:<422> but was:<200>`; Gradle exit 1. Đã khôi phục nguyên trạng service ngay sau kiểm chứng, `git diff --exit-code -- backend/src/main/java/com/tutorbridge/classes/internal/NeedService.java` đạt.
 - Agent khác rà toàn lớp, nền `HttpTest`/`IntegrationTest`/`MovableClock`, `NeedService`, `NeedRepository.freeTime`, receipt: không phát hiện chặn. Đây là rà của agent, không thay người rà PR.
-- Chạy lại toàn lớp sau khôi phục: 12 đạt, 0 lỗi, 0 bỏ qua; `BUILD SUCCESSFUL`, 22 giây. Toàn bộ backend trên bản sửa sẽ được ghi sau.
+- Chạy lại toàn lớp sau khôi phục: 12 đạt, 0 lỗi, 0 bỏ qua; `BUILD SUCCESSFUL`, 22 giây.
+- Chạy lại toàn bộ backend tại `2e6ee0a` (nền `dev` `19f9a82`, có Gradle 9.9.3): 93 bộ, **1003 đạt, 0 lỗi, 0 bỏ qua**; `BUILD SUCCESSFUL`, 4 phút 26 giây. Lấy số từ tất cả `backend/build/test-results/test/TEST-*.xml` sau khi lệnh hoàn thành.
+
+Wrapper chưa tải được bản 9.9.3 do Java launcher báo lỗi PKIX. Đã tải ZIP và SHA256 từ `https://services.gradle.org/distributions/gradle-9.9.3-bin.zip` qua Windows, so SHA256 khớp `4f2135b741f272acc88c168a52202a0a63fceee0cd61ee753da79694cd2b1e4b`, giải nén vào `build/gradle-9.9.3/`. Không tắt xác minh TLS, không sửa wrapper hay build để vượt lỗi. Lệnh thực tế thành công, từ `backend/`:
+
+```powershell
+../build/gradle-9.9.3/bin/gradle.bat test --rerun
+```
+
+Log: `backend/build/m7-need-clock-restored-2026-12-04.log`, `backend/build/m7-need-clock-mutation-2026-12-04.log`, `backend/build/m7-full-clock-fixed-2026-12-04.log`. `skills-sync`, `immutable-history origin/dev`, `hooks`, `git diff --check` đều đạt. Giữ file handoff khi PR còn Draft; xóa trước Ready.
 
 | Lớp test | Đạt | Hỏng | Bỏ qua |
 |---|---|---|---|

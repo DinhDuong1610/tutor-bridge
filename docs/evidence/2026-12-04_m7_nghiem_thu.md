@@ -53,6 +53,7 @@ Ca bị bỏ qua: `NeedConfirmHttpTest.Q5_free_time_already_past_today_does_not_
 - Chạy lại toàn lớp sau khôi phục: 12 đạt, 0 lỗi, 0 bỏ qua; `BUILD SUCCESSFUL`, 22 giây.
 - Chạy lại toàn bộ backend tại `2e6ee0a` (nền `dev` `19f9a82`, có Gradle 9.9.3): 93 bộ, **1003 đạt, 0 lỗi, 0 bỏ qua**; `BUILD SUCCESSFUL`, 4 phút 26 giây. Lấy số từ tất cả `backend/build/test-results/test/TEST-*.xml` sau khi lệnh hoàn thành.
 - Bản đã push sau rebase: commit test `530e00c`, head Draft PR #323 `7eb5bf0`; `git diff --exit-code 2e6ee0a 7eb5bf0 -- backend` đạt, xác nhận toàn bộ cây backend đúng bản đã kiểm. Backend CI của head này cũng đạt: [run 47232841477](https://github.com/DinhDuong1610/tutor-bridge/actions/runs/47232841477).
+- Sau khi các PR bản vá đã merge, nhánh test được rebase lên `dev` `043f6ef`; commit test tương ứng `0cd7065`. `git diff --exit-code 2e6ee0a 0cd7065 -- backend` tiếp tục đạt; không có thay đổi backend so với lần 1003/1003 trên máy Huy.
 
 Wrapper chưa tải được bản 9.9.3 do Java launcher báo lỗi PKIX. Đã tải ZIP và SHA256 từ `https://services.gradle.org/distributions/gradle-9.9.3-bin.zip` qua Windows, so SHA256 khớp `4f2135b741f272acc88c168a52202a0a63fceee0cd61ee753da79694cd2b1e4b`, giải nén vào `build/gradle-9.9.3/`. Không tắt xác minh TLS, không sửa wrapper hay build để vượt lỗi. Lệnh thực tế thành công, từ `backend/`:
 

@@ -12,12 +12,12 @@ import com.tutorbridge.Concurrently;
 import com.tutorbridge.Contract;
 import com.tutorbridge.HttpTest;
 import com.tutorbridge.PostgresTestSupport;
+import com.tutorbridge.classes.TutorCalendarReplayHttpTest.MovableClock;
 import com.tutorbridge.platform.api.Actor;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.time.Duration;
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
@@ -26,8 +26,11 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
-import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -38,13 +41,28 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  * the child's free time (AVAILABLE or PREFERRED, minus BLOCKED). Real PostgreSQL, every answer checked
  * against the contract. Fake accounts and texts only.
  */
+@Import(TutorCalendarReplayHttpTest.MovableClockConfig.class)
 class NeedConfirmHttpTest extends HttpTest {
 
     private static final ZoneId VIETNAM = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final String GOAL = "Nắm chắc phương trình bậc nhất một ẩn trước kỳ kiểm tra giữa kỳ.";
 
-    private static LocalDate today() {
-        return LocalDate.now(VIETNAM);
+    @Autowired
+    MovableClock clock;
+
+    @BeforeEach
+    void fixClockAtNoon() {
+        // Keep past and future slots on the same day, even when the suite runs just after midnight.
+        clock.set(LocalDate.now(VIETNAM).atTime(12, 0).atZone(VIETNAM).toInstant());
+    }
+
+    @AfterEach
+    void resetClock() {
+        clock.reset();
+    }
+
+    private LocalDate today() {
+        return LocalDate.now(clock.withZone(VIETNAM));
     }
 
     private static ZonedDateTime at(LocalDate day, int hour, int minute) {
@@ -260,14 +278,12 @@ class NeedConfirmHttpTest extends HttpTest {
 
     @Test
     void Q5_free_time_already_past_today_does_not_count() throws Exception {
-        LocalTime now = LocalTime.now(VIETNAM);
-        Assumptions.assumeTrue(now.isAfter(LocalTime.of(2, 0)), "needs two past hours today");
         Actor parent = newActor(Actor.Role.PARENT);
         UUID student = studentOf(parent);
         LocalDate start = today();
         // Block 0 has free time only today from 00:00 to an hour ago; the other blocks are fine.
         List<Window> windows = new java.util.ArrayList<>();
-        windows.add(new Window(at(start, 0, 0), ZonedDateTime.now(VIETNAM).minusHours(1), "AVAILABLE"));
+        windows.add(new Window(at(start, 0, 0), at(start, 11, 0), "AVAILABLE"));
         windows.addAll(daily(start.plusDays(7), 21, 19, 21, "AVAILABLE"));
         calendar(student, windows);
         UUID need = need(parent, student, draft(start, 60, 1));
@@ -275,6 +291,7 @@ class NeedConfirmHttpTest extends HttpTest {
         confirm(parent, need).andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.fields.length()").value(1))
                 .andExpect(jsonPath("$.fields[0].path").value("schedule.blocks[0]"));
+        assertThat(needStatus(need)).isEqualTo("DRAFT");
     }
 
     // ---------------------------------------------------------------- state, versions, owner

@@ -14,7 +14,7 @@ Dặn agent bằng tài liệu là chưa đủ. CI chặn những gì bắt bu�
 | `backend-integration` | Test trên PostgreSQL thật, image `pgvector/pgvector:pg17` | Có, cùng job `backend-build` |
 | `migration-check` | Áp được từ DB trống và từ phiên bản trước | Một phần: từ DB trống. Từ phiên bản trước làm khi có bản phát hành đầu |
 | `architecture` | Mô-đun gọi ngược chiều, dùng `internal` của nhau (INV-82) | Có, `ArchitectureTest`. Chưa kiểm được SQL đọc bảng của mô-đun khác |
-| `contract-check` | Code lệch OpenAPI; đổi phá vỡ không có phiên bản | Có: `oasdiff breaking` so `contracts/openapi.yaml` với nhánh đích trong `repo.yml` (#40), lỗi mức ERR thì chặn, cảnh báo chỉ in ra; phản hồi khớp hợp đồng kiểm bằng `Contract.matches()` trong test HTTP, chạy cùng `backend-build` (#47) |
+| `contract-check` | Code lệch OpenAPI; đổi phá vỡ không có phiên bản | Có: `oasdiff breaking` so `contracts/openapi.yaml` và `contracts/internal-openapi.yaml` với nhánh đích trong `repo.yml` (#40, #327), file chưa có ở nhánh đích thì bỏ qua; lỗi mức ERR thì chặn, cảnh báo chỉ in ra. Phản hồi khớp hợp đồng kiểm bằng `Contract.matches()` (công khai) và `Contract.matchesInternal()` (`/internal/v1`) trong test HTTP, chạy cùng `backend-build` (#47) |
 | `client-sync` | API client sinh ra lệch hợp đồng | Có, `frontend.yml` |
 | `mobile-build`, `web-build` | Build, lint, typecheck, test | Có, `frontend.yml`. Mobile bundle Android; web chạy Vitest từ #55 |
 | `worker-build` | Lint, test worker Python | Khi có worker |
@@ -27,7 +27,7 @@ sh scripts/ci/immutable-history.sh origin/dev
 sh scripts/ci/hooks.sh
 sh scripts/ci/no-handoff.sh   # trước khi chuyển PR sang Ready
 sh scripts/ci/client-sync.sh  # sau khi đổi contracts/openapi.yaml
-sh scripts/ci/contract-check.sh origin/dev  # cần oasdiff trên PATH hoặc Docker đang chạy
+sh scripts/ci/contract-check.sh origin/dev  # cả hai file hợp đồng; cần oasdiff trên PATH hoặc Docker đang chạy
 npm run lint && npm run typecheck && npm test
 ```
 

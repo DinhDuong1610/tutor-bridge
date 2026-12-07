@@ -211,9 +211,18 @@ components:
       type: http
       scheme: bearer
       bearerFormat: opaque service token
-      description: Service token of the worker, at least 256 random bits. Spring compares its SHA-256
-        with the configured hashes; two may be valid during rotation. A user session is rejected here
-        and a service token is rejected under /api/v1. Never logged.
+      description: |
+        Service token of the worker, at least 256 random bits, sent as Authorization: Bearer.
+        The worker reads it from TB_INTERNAL_TOKEN. Spring keeps no token, only the lowercase hex
+        SHA-256 of its UTF-8 bytes in TB_INTERNAL_TOKEN_HASHES (comma separated, no table); two hashes
+        may be valid during rotation (add the new hash, switch the worker, drop the old hash). Not to
+        be confused with TB_WORKER_ENABLED, the mail and notification role inside Spring.
+        A user session is rejected here and a service token is rejected under /api/v1. The token is
+        never logged; logs name the worker by workerId only.
+
+        Local run: generate a token with `openssl rand -base64 32`, its hash with
+        `printf %s "$TOKEN" | openssl dgst -sha256 -r | cut -d' ' -f1`, and put both in .env (never
+        committed; .env.example has only empty placeholders). Use a fresh token per environment.
   parameters:
     TaskId:
       name: taskId

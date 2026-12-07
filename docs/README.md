@@ -1,6 +1,6 @@
 # Tài liệu TutorBridge
 
-Điểm bắt đầu cho Đính, Huy và các agent. Cập nhật lần cuối: 03/12/2026.
+Điểm bắt đầu cho Đính, Huy và các agent. Cập nhật lần cuối: 04/12/2026.
 
 ## Trạng thái
 
@@ -20,6 +20,8 @@
 - OP-11 (#137): chờ lần đo 2 (mục tiêu giả do Đính viết). Huy chốt ngày 03/12/2026: worker embedding tính là chỉ CPU. Lát 1 chạy phương án B.
 - #239: đo độ trễ thông báo p95 cùng bài thử tải NFR10/AT16, chờ máy chủ thử chung.
 - Sau Lát 1: #292, #312, #313, #314, #315.
+
+**Giai đoạn 2: Lát 2 của R0a (CR-016, Đính chọn 04/12/2026).** Nguồn, soạn thủ công, duyệt và công bố (UC10, UC11), AI tắt; dựng `ai-worker/` cho trích xuất tệp. Phạm vi ở [r0a-scope.md](context/r0a-scope.md#lát-2-nguồn-soạn-và-duyệt), kế hoạch ở [lat-2-ke-hoach.md](plan/lat-2-ke-hoach.md), Issue #325–#339, mốc M8–M11. Code Lát 2 chờ PR mở phạm vi (#324) merge.
 
 | Nhóm | Nội dung | Vị trí | Trạng thái |
 |---|---|---|---|
@@ -52,7 +54,7 @@ Tài liệu mới hơn không tự động thắng. Khi các nguồn đã xác n
 | [context/](context/) | Bất biến, bản đồ mô-đun, phạm vi Lát 1, thuật ngữ, quy ước code |
 | [playbooks/](playbooks/README.md) | 6 quy trình dùng chung, gọi được từ Claude và Codex |
 | [process/](process/git-workflow.md) | Quy trình Git, review, CI, thiết lập GitHub |
-| [plan/](plan/lat-1-ke-hoach.md) | Kế hoạch Lát 1: mốc, Issue, ước lượng; [bàn giao sau M0](plan/m0-ban-giao.md) |
+| [plan/](plan/lat-1-ke-hoach.md) | Kế hoạch Lát 1: mốc, Issue, ước lượng; [bàn giao sau M0](plan/m0-ban-giao.md); [kế hoạch Lát 2](plan/lat-2-ke-hoach.md) |
 | [design/](design/README.md) | Kiến trúc, đường mở rộng, F01–F06, API, dữ liệu, UX-UI ([design/ui/](design/ui/README.md)) |
 | [decisions/adr/](decisions/adr/) | Quyết định kiến trúc ADR-0001 đến ADR-0011. Trạng thái từng ADR ghi ở đầu file; ADR-0011 đang đề xuất |
 | [appendix/g3_ky_thuat_v0_1/](appendix/g3_ky_thuat_v0_1/) | OpenAPI, từ điển dữ liệu, ERD, SQL, truy vết FR. Giữ nguyên bản, không sửa tay |

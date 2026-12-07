@@ -1,10 +1,11 @@
-# Phạm vi code hiện tại: Lát 1 của R0a
+# Phạm vi code hiện tại: Lát 1 và Lát 2 của R0a
 
-Theo CR-003. Việc nằm ngoài file này thì **không làm**, kể cả khi có sẵn trong OpenAPI hoặc schema. Muốn thêm phải sửa file này qua PR.
+Theo CR-003 và CR-016. Việc nằm ngoài file này thì **không làm**, kể cả khi có sẵn trong OpenAPI hoặc schema. Muốn thêm phải sửa file này qua PR.
 
 Ba mức cần phân biệt:
-- **Lát 1:** đợt code đầu tiên, mô tả ở đây.
-- **R0a:** bản nội bộ theo PRD, gồm Lát 1 cộng nguồn, soạn và duyệt.
+- **Lát 1:** đợt code đầu tiên: tài khoản tới chốt lớp. Mô tả từ mục "Mục tiêu" tới "Không làm ở Lát 1".
+- **Lát 2:** nguồn, soạn thủ công, duyệt và công bố, AI tắt. Mô tả ở [mục Lát 2](#lát-2-nguồn-soạn-và-duyệt) cuối file.
+- **R0a:** bản nội bộ theo PRD, gồm Lát 1 cộng Lát 2.
 - **R0:** thí điểm kín, cần toàn bộ P0 và P1.
 
 ## Mục tiêu
@@ -65,3 +66,55 @@ TX01–TX06, TX16, TX30 cùng các giao dịch tài khoản của F01. TX05 là 
 - Điểm S và mọi gọi AI thật.
 - Tài khoản học sinh, lời mời (P1).
 - Dữ liệu người dùng thật, push, email nghiệp vụ, thanh toán, iOS, web gia sư.
+
+## Lát 2: nguồn, soạn và duyệt
+
+Theo CR-016 (Đính, 04/12/2026). Kế hoạch, Issue và thứ tự ở [lat-2-ke-hoach.md](../plan/lat-2-ke-hoach.md). Chỉ bắt đầu code sau khi PR mở phạm vi này merge; Lát 1 vẫn phải nghiệm thu xong ở #23.
+
+### Mục tiêu
+Trên môi trường thử, gia sư của một lớp đã chốt tải học liệu PDF có văn bản hoặc DOCX, kiểm đoạn nguồn và xác nhận sẵn sàng; soạn thủ công bản soạn cho một buổi từ tối đa năm nguồn; duyệt và công bố; phụ huynh đọc được bản công bố của lớp con mình. Thu hồi nguồn chặn mọi đường đọc dẫn xuất, kể cả khi đồng thời với công bố. Dùng dữ liệu và tệp giả, AI tắt.
+
+### Yêu cầu
+| Có | Ghi chú |
+|---|---|
+| FR-21, 22, 23 | Tải học liệu, xử lý và mở đúng nguồn, cấp và thu hồi quyền |
+| FR-24, 26, 28, 29 | Bối cảnh soạn bài, kế hoạch và bài tập cấu trúc, dấu vết phiên bản, sửa duyệt công bố. Chỉ soạn thủ công |
+| FR-27 | Kiểm tra nguồn cấu trúc và cảnh báo, áp cho nội dung thủ công |
+| FR-30 | Soạn thủ công khi AI tắt |
+| FR-25 | Truy xuất trong phạm vi nguồn: chỉ chọn và mở đoạn nguồn bằng tay, chưa có truy xuất bằng embedding |
+
+### API: 21 thao tác công khai cùng `/internal/v1`
+| Nhóm | Số | operationId |
+|---|---|---|
+| Học liệu | 10 | `listMaterials`, `createMaterialUpload`, `completeMaterialUpload`, `getMaterialVersion`, `listSourceSegments`, `getSourceSegment`, `markMaterialReady`, `grantMaterial`, `revokeMaterial`, `getMaterialOriginal` |
+| Bối cảnh | 1 | `createContext`: bối cảnh soạn cho một buổi từ tối đa năm nguồn (TX10) |
+| Tác vụ AI | 4 | `getAiAvailability` (TX10, trạng thái AI tắt và quota), `createAiJob`, `getAiJob`, `cancelAiJob`: chỉ trả trạng thái AI tắt, không tạo kết quả |
+| Bản soạn | 6 | `createPlanVersion`, `getPlanDraft`, `updatePlanDraft`, `approvePlanVersion`, `publishPlanVersion`, `getPublication` |
+
+F04 có 21 thao tác này; cùng `releaseAssignmentAnswer` và `getReleasedAnswer` của UC12 (không làm ở Lát 2) là 23 thao tác của `materials` trong `module-map`.
+
+Thêm: thao tác tải nội dung học liệu (#326) và hợp đồng nội bộ `/internal/v1` cho worker (#327, ADR-0005), mỗi cái một PR hợp đồng riêng.
+
+### Màn hình: 7 màn
+| Kênh | Mã |
+|---|---|
+| Android gia sư | GS06–GS10, tab Học liệu |
+| Android lớp | CL06 (phụ huynh và gia sư xem bản công bố) |
+
+### Giao dịch
+TX07, TX08, TX09, phần bối cảnh của TX10, phần lease và fencing của TX11 (chỉ cho trích xuất tệp), TX12–TX15. TX09, TX13, TX14 làm theo playbook `transaction-change`.
+
+### Thành phần mới
+`ai-worker/` (Python) theo ADR-0005: chỉ trích xuất tệp ở Lát 2, không giữ khóa AI, không gọi nhà cung cấp AI.
+
+### Điều kiện xong Lát 2
+- AC của UC10, UC11 thuộc phạm vi trên đạt, gồm AT05, AT06, AT07, AT08 (phần AI tắt), AT12 (phần tệp), AT13 cho soạn và công bố.
+- Test đồng thời công bố với thu hồi trên PostgreSQL thật, qua hai bản API.
+- Phụ huynh, người ngoài lớp không đọc được nháp, đáp án dự kiến, đoạn nguồn thô trên từng API mới.
+- Đính và Huy ghi giờ thực tế trên từng Issue.
+
+### Không làm ở Lát 2
+- Mọi gọi AI thật, embedding, điểm S (OP-07, OP-11 còn mở), AD08 cấu hình AI.
+- OCR, quét mã độc thật (để trước khi dùng dữ liệu thật).
+- UC09 nhật ký: bối cảnh soạn chưa có nhận xét đã xác nhận. UC08, UC12, UC13, UC14 (gồm AD07 quyền tạm 24 giờ), UC16.
+- Tài khoản học sinh (P1), dữ liệu và tài liệu thật, push, email nghiệp vụ.

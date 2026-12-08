@@ -17,4 +17,5 @@ uv run pytest                        # test
 
 - **Thêm hoặc nâng phụ thuộc:** `uv add <gói>` hoặc `uv lock --upgrade-package <gói>`. `exclude-newer = "14 days"` trong `pyproject.toml` chỉ cho chọn bản đã phát hành ít nhất hai tuần.
 - **Không thêm driver DB, SDK nhà cung cấp AI hay thư viện embedding.** `tests/test_dependencies.py` chặn các gói này. Muốn thêm thì cần một quyết định trước (INV-40, OP-07, OP-11).
+- **Mọi gói trong `uv.lock` phải nằm trong `ALLOWED`** của `tests/test_dependencies.py`, kể cả gói kéo theo. Thêm gói mới thì thêm vào `ALLOWED` trong cùng PR và ghi lý do, để người rà thấy những gì được đưa vào.
 - **Windows, khi gặp lỗi `invalid peer certificate: UnknownIssuer`:** thêm `--system-certs` vào `uv lock` hoặc `uv sync`, hoặc đặt biến `UV_SYSTEM_CERTS=1`.

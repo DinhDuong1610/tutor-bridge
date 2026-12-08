@@ -86,3 +86,14 @@ Thông báo "Đã chốt lớp" hoặc tab Lớp học → CL01 lớp: hai bên,
   → CL02 lịch lớp theo tuần, SessionCard từng buổi → chi tiết buổi
 ```
 Đổi, hủy, kết thúc lớp, nhật ký buổi thuộc UC08–UC09, ngoài Lát 1. Không vẽ nút cho các việc này.
+
+## Luồng 6. Học liệu, soạn và công bố (Lát 2)
+Tab Học liệu nằm trong chi tiết lớp của gia sư, cạnh "Tổng quan lớp" (Đính, 09/12/2026, #325).
+```text
+Gia sư: chi tiết lớp (CL01) → tab Học liệu = GS06 kho học liệu
+  → "Tải tệp" → form tải → danh sách (đang xử lý) → "Xem lại ›" → GS07 xem lại nguồn → "Xác nhận dùng nguồn" → Sẵn sàng
+  → GS07 sẵn sàng → "Cấp quyền" / "Thu hồi"
+Gia sư: buổi trong CL02 → GS08 bối cảnh (AI tắt) → "Soạn thủ công" → GS09 biên tập → "Xem lại để duyệt" → GS10 → "Duyệt và công bố"
+Phụ huynh, gia sư: buổi trong CL02 → CL06 bài đã công bố (chỉ bản công bố, không đáp án)
+```
+Lối vào GS08 từ buổi trong CL02 là đề xuất trong đặc tả màn; #337 chốt khi làm.

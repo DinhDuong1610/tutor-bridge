@@ -83,7 +83,9 @@ Dùng lại gia sư của AT01.
 |---|---|---|
 | 1 | Phụ huynh 1 tạo nhu cầu mới cho con, ngân sách mỗi buổi thấp hơn giá buổi của mọi gia sư đã có, giờ trùng lịch gia sư; xác nhận; tìm gia sư | PH06 hiện kết quả rỗng, nói rõ không ai đạt điều kiện. Không hiện gia sư nào, không có hồ sơ mẫu, không tự nới ngân sách |
 | 2 | Kiểm tra lại nhu cầu ở PH05 | Ngân sách giữ đúng số đã nhập |
-| 3 | Nhu cầu khác: ngân sách đủ, nhưng giờ của con chỉ trùng 60 trong 90 phút của buổi | Kết quả rỗng như bước 1 |
+| 3 | Sửa nhu cầu ở bước 1 (tạo phiên bản 2): ngân sách đủ, buổi 90 phút, xóa hết giờ rảnh cũ của con, chỉ để các khung trùng 60 trong 90 phút với lịch gia sư; xác nhận; tìm gia sư | Kết quả rỗng như bước 1 |
+
+Bước 3 sửa nhu cầu cũ thay vì tạo nhu cầu mới, vì app ẩn nút "Tạo nhu cầu mới" khi con còn nhu cầu mở (#16 Q4). Phải xóa giờ rảnh cũ, nếu không khung cũ có thể khớp trọn 90 phút và bước 3 ra kết quả. Đính chọn ngày 09/12/2026 theo đề xuất của Huy trên #23. Sửa nhu cầu tạo phiên bản mới và giữ nguyên phiên bản 1 cùng ngân sách của nó; PH03 và PH05 chỉ hiện bản hiện tại nên không kiểm điều này bằng tay, mà bằng test tự động `classes.NeedsHttpTest.UC04_editing_a_confirmed_need_makes_a_new_unconfirmed_version_and_the_confirmed_one_stays` (rà của Codex, 09/12/2026).
 
 Bằng chứng: ảnh PH06 ở bước 1 và 3, ảnh PH05 ở bước 2.
 

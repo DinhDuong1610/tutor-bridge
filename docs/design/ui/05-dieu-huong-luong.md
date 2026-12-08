@@ -92,7 +92,7 @@ Tab Học liệu nằm trong chi tiết lớp của gia sư, cạnh "Tổng quan
 ```text
 Gia sư: chi tiết lớp (CL01) → tab Học liệu = GS06 kho học liệu
   → "Tải tệp" → form tải → danh sách (đang xử lý) → "Xem lại ›" → GS07 xem lại nguồn → "Xác nhận dùng nguồn" → Sẵn sàng
-  → GS07 sẵn sàng → "Cấp quyền" / "Thu hồi"
+  → GS07 sẵn sàng → "Cấp quyền" / "Thu hồi phiên bản" (thu cả phiên bản)
 Gia sư: buổi trong CL02 → GS08 bối cảnh (AI tắt) → "Soạn thủ công" → GS09 biên tập → "Xem lại để duyệt" → GS10 → "Duyệt và công bố"
 Phụ huynh, gia sư: buổi trong CL02 → CL06 bài đã công bố (chỉ bản công bố, không đáp án)
 ```

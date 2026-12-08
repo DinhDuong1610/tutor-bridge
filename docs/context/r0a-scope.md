@@ -83,17 +83,17 @@ Trên môi trường thử, gia sư của một lớp đã chốt tải học li
 | FR-30 | Soạn thủ công khi AI tắt |
 | FR-25 | Truy xuất trong phạm vi nguồn: chỉ chọn và mở đoạn nguồn bằng tay, chưa có truy xuất bằng embedding |
 
-### API: 21 thao tác công khai cùng `/internal/v1`
+### API: 22 thao tác công khai cùng `/internal/v1`
 | Nhóm | Số | operationId |
 |---|---|---|
-| Học liệu | 10 | `listMaterials`, `createMaterialUpload`, `completeMaterialUpload`, `getMaterialVersion`, `listSourceSegments`, `getSourceSegment`, `markMaterialReady`, `grantMaterial`, `revokeMaterial`, `getMaterialOriginal` |
+| Học liệu | 11 | `listMaterials`, `createMaterialUpload`, `uploadMaterialContent`, `completeMaterialUpload`, `getMaterialVersion`, `listSourceSegments`, `getSourceSegment`, `markMaterialReady`, `grantMaterial`, `revokeMaterial`, `getMaterialOriginal` |
 | Bối cảnh | 1 | `createContext`: bối cảnh soạn cho một buổi từ tối đa năm nguồn (TX10) |
 | Tác vụ AI | 4 | `getAiAvailability` (TX10, trạng thái AI tắt và quota), `createAiJob`, `getAiJob`, `cancelAiJob`: chỉ trả trạng thái AI tắt, không tạo kết quả |
 | Bản soạn | 6 | `createPlanVersion`, `getPlanDraft`, `updatePlanDraft`, `approvePlanVersion`, `publishPlanVersion`, `getPublication` |
 
-F04 có 21 thao tác này; cùng `releaseAssignmentAnswer` và `getReleasedAnswer` của UC12 (không làm ở Lát 2) là 23 thao tác của `materials` trong `module-map`.
+F04 có 21 thao tác này, #326 thêm `uploadMaterialContent`; cùng `releaseAssignmentAnswer` và `getReleasedAnswer` của UC12 (không làm ở Lát 2) là 23 thao tác của `materials` trong `module-map`.
 
-Thêm: thao tác tải nội dung học liệu (#326) và hợp đồng nội bộ `/internal/v1` cho worker (#327, ADR-0005), mỗi cái một PR hợp đồng riêng.
+Thêm: hợp đồng nội bộ `/internal/v1` cho worker (#327, ADR-0005), PR hợp đồng riêng. `uploadMaterialContent` (#326) nhận byte qua backend giống `uploadEvidenceContent`; ticket 60 giây (F04) kiểm khi request tới (Đính, 09/12/2026); migration V23 thêm hạn ticket, tên tệp và căn cứ chia sẻ vào `material_versions`.
 
 ### Màn hình: 7 màn
 | Kênh | Mã |

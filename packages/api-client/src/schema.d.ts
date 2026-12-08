@@ -396,6 +396,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/material-versions/{materialVersionId}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Receive the file bytes of a reserved material upload
+         * @description Receives the file bytes for a material version created by createMaterialUpload (UploadTicket.uploadUrl points here in R0). Bytes go to private storage behind the object store, never a public URL. The ticket is checked when the request arrives: the version must be UPLOADING and the request must arrive before expiresAt (at most 60 s after createMaterialUpload, F04), else 409 MATERIAL_UPLOAD_EXPIRED. A body that started in time is not cut off when the ticket expires during the transfer; completeMaterialUpload still checks the stored bytes. No longer UPLOADING when the request arrives or when the bytes are stored: 409 MATERIAL_UPLOAD_CLOSED. Content-Type must equal the declared mediaType, the body length the declared sizeBytes (at most 10 MiB), and both the x-content-sha256 header and the SHA-256 of the body must equal the sha256 declared by createMaterialUpload, else 422 VALIDATION_FAILED. File structure (real type, PDF text, macros, encryption) is checked by completeMaterialUpload and extraction, not here. Idempotency (INV-20): the receipt payload is {materialVersionId, bodySha256}. Content-Type and length are not in it, since they must equal what the upload declared. Same key, same materialVersionId and same bytes replays the version after the owner is checked again; same key with another materialVersionId or other bytes is 409. A new key while still UPLOADING stores the bytes again; since every accepted body has the declared SHA-256, the stored bytes never differ from the ones completeMaterialUpload checks.
+         */
+        put: operations["uploadMaterialContent"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/material-versions/{materialVersionId}": {
         parameters: {
             query?: never;
@@ -2589,7 +2609,10 @@ export interface components {
         UploadTicket: {
             /** Format: uuid */
             materialVersionId: string;
-            /** Format: uri */
+            /**
+             * Format: uri
+             * @description Absolute URL to PUT the file bytes to; the request must arrive before expiresAt. In R0 it is uploadMaterialContent on this API. The client sends its session credentials and an Idempotency-Key only when uploadUrl has the same origin as the API; a URL on another origin carries its own access and must never receive the session credentials. Pointing uploadUrl at another store is a later contract change, since the client then needs other headers.
+             */
             uploadUrl: string;
             /** Format: date-time */
             expiresAt: string;
@@ -4663,6 +4686,48 @@ export interface operations {
             412: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
             428: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            500: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    uploadMaterialContent: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Random key, 16–128 characters; scoped to actor and command; keep receipts at least 7 days. Same key + different canonical payload -> 409. Missing -> 400 IDEMPOTENCY_KEY_REQUIRED; out of range -> 422 IDEMPOTENCY_KEY_INVALID (CR-014). */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Lowercase hex SHA-256 of the body, as UploadTicket.requiredHeaders gives it. */
+                "x-content-sha256": string;
+            };
+            path: {
+                materialVersionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/pdf": string;
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document": string;
+            };
+        };
+        responses: {
+            /** @description Bytes stored; the version stays UPLOADING until completeMaterialUpload */
+            200: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaterialVersion"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
             429: components["responses"]["Problem"];
             500: components["responses"]["Problem"];
             503: components["responses"]["Problem"];

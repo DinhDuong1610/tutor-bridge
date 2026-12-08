@@ -1441,6 +1441,91 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CompleteUploadInput'
+  /material-versions/{materialVersionId}/content:
+    put:
+      operationId: uploadMaterialContent
+      summary: Receive the file bytes of a reserved material upload
+      tags:
+      - TX07
+      x-authorization: Owning TUTOR only; another account's material version is 404.
+      x-transaction: TX07
+      description: 'Receives the file bytes for a material version created by createMaterialUpload
+        (UploadTicket.uploadUrl points here in R0). Bytes go to private storage behind
+        the object store, never a public URL. The ticket is checked when the request
+        arrives: the version must be UPLOADING and the request must arrive before
+        expiresAt (at most 60 s after createMaterialUpload, F04), else 409 MATERIAL_UPLOAD_EXPIRED.
+        A body that started in time is not cut off when the ticket expires during
+        the transfer; completeMaterialUpload still checks the stored bytes. No longer
+        UPLOADING when the request arrives or when the bytes are stored: 409 MATERIAL_UPLOAD_CLOSED.
+        Content-Type must equal the declared mediaType, the body length the declared
+        sizeBytes (at most 10 MiB), and both the x-content-sha256 header and the
+        SHA-256 of the body must equal the sha256 declared by createMaterialUpload,
+        else 422 VALIDATION_FAILED. File structure (real type, PDF text, macros,
+        encryption) is checked by completeMaterialUpload and extraction, not here.
+        Idempotency (INV-20): the receipt payload is {materialVersionId, bodySha256}.
+        Content-Type and length are not in it, since they must equal what the upload
+        declared. Same key, same materialVersionId and same bytes replays the version
+        after the owner is checked again; same key with another materialVersionId
+        or other bytes is 409. A new key while still UPLOADING stores the bytes again;
+        since every accepted body has the declared SHA-256, the stored bytes never
+        differ from the ones completeMaterialUpload checks.'
+      parameters:
+      - name: materialVersionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - name: x-content-sha256
+        in: header
+        required: true
+        description: Lowercase hex SHA-256 of the body, as UploadTicket.requiredHeaders
+          gives it.
+        schema:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+      responses:
+        '200':
+          description: Bytes stored; the version stays UPLOADING until completeMaterialUpload
+          headers:
+            Cache-Control:
+              schema:
+                const: private, no-store
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaterialVersion'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/Problem'
+        '500':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+      requestBody:
+        required: true
+        content:
+          application/pdf:
+            schema:
+              type: string
+              format: binary
+          application/vnd.openxmlformats-officedocument.wordprocessingml.document:
+            schema:
+              type: string
+              format: binary
   /material-versions/{materialVersionId}:
     get:
       operationId: getMaterialVersion
@@ -10021,6 +10106,13 @@ components:
         uploadUrl:
           type: string
           format: uri
+          description: Absolute URL to PUT the file bytes to; the request must arrive
+            before expiresAt. In R0 it is uploadMaterialContent on this API. The client
+            sends its session credentials and an Idempotency-Key only when uploadUrl
+            has the same origin as the API; a URL on another origin carries its own
+            access and must never receive the session credentials. Pointing uploadUrl
+            at another store is a later contract change, since the client then needs
+            other headers.
         expiresAt:
           type: string
           format: date-time

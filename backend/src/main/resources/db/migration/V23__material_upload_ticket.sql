@@ -7,7 +7,9 @@ SET search_path = tutorbridge, public;
 -- What createMaterialUpload receives (UploadInput) and what uploadMaterialContent checks: the ticket's
 -- expiry, the file name the tutor chose and the tutor's stated basis for sharing the file (UC10).
 -- expires_at is at most 60 s after created_at (F04 TX07); uploadMaterialContent checks it when the PUT
--- arrives, not when the bytes are stored (Đính, 09/12/2026, #326).
+-- arrives, not when the bytes are stored (Đính, 09/12/2026, #326). The app writes created_at and expires_at
+-- together from its own Clock: the DEFAULT now() is only a fallback, and mixing the database time with a
+-- test clock would break the 60 s check.
 ALTER TABLE material_versions
  ADD COLUMN created_at timestamptz NOT NULL DEFAULT now(),
  ADD COLUMN expires_at timestamptz NOT NULL,

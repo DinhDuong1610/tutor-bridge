@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.tutorbridge.IntegrationTest;
 import com.tutorbridge.PostgresTestSupport;
+import com.tutorbridge.platform.api.ObjectStore;
 import java.io.ByteArrayInputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -45,13 +46,13 @@ class EvidenceCleanupTest extends IntegrationTest {
     @TempDir
     Path dir;
 
-    private LocalObjectStore store;
+    private ObjectStore store;
     private EvidenceCleanup cleanup;
     private UUID tutor;
 
     @BeforeEach
     void setUp() {
-        store = new LocalObjectStore(new EvidenceStoreProperties(dir.toString()));
+        store = ObjectStore.local(new EvidenceStoreProperties(dir.toString()).root(), "test.dir");
         cleanup = cleanup(100);
         tutor = UUID.randomUUID();
         jdbc.sql("insert into accounts(id, role, status) values (?, 'TUTOR', 'ACTIVE')").param(tutor).update();

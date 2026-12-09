@@ -140,7 +140,10 @@ paths:
         source_segments and moves the material version from PROCESSING to REVIEW in one commit. The tutor
         still has to review text and math before READY (markMaterialReady). Sending the same body again
         with the same token returns the same 200 (retry after a lost answer). Totals must match the
-        segments: extractedCharacters is the sum of segment text lengths, at most 200000.
+        segments: extractedCharacters is the sum of segment text lengths, at most 200000. Lengths count
+        Unicode code points of the text as sent, like JSON Schema maxLength and the rest of the backend
+        (codePointCount), never UTF-16 units: a math letter such as U+1D465 counts once. Whether
+        whitespace counts toward the 200000 limit is open on #331; until then it counts.
       tags:
       - TX08
       parameters:

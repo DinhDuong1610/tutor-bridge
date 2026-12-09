@@ -1,9 +1,9 @@
 openapi: 3.1.1
 info:
   title: TutorBridge internal API for the Python worker
-  version: 0.1.0-draft
+  version: 0.1.0
   description: |
-    DRAFT for #327, not yet reviewed. Not reachable from the Internet; only the Python worker calls it
+    Contract of #327. Not reachable from the Internet; only the Python worker calls it
     (ADR-0005). The worker holds no DB credentials and never decides permissions: Spring checks the
     task, the source state, grants and access_epoch at every call and returns 404 or 409 otherwise.
     Every write carries the fencingToken handed out by claim; a stale token is rejected (TX11), so a
@@ -13,11 +13,13 @@ info:
     is turned on; while ai_policies.enabled is false no PLAN_DRAFT task is ever handed out. The context and
     result operations for PLAN_DRAFT are TBD and not in this draft.
 
-    Proposed by Huy on #327 (06/12/2026), waiting for Dinh's review:
-    1. EXTRACTION tasks live in a new table worker_tasks (lease, fencing, deadline); PLAN_DRAFT keeps
-       the lease of ai_jobs and worker_slots. claimTask reads both.
+    Decided by Dinh on #327 (09/12/2026):
+    1. EXTRACTION tasks live in a new table worker_tasks (lease, fencing, deadline), migration V25 after
+       #352 (V24); PLAN_DRAFT keeps the lease of ai_jobs and worker_slots. claimTask reads both.
     2. Service token: Spring keeps only SHA-256 hashes in configuration; a separate filter chain for
        /internal/v1 accepts no user session.
+    3. EXTRACTOR_TIMEOUT and EXTRACTOR_ERROR queue the task again, at most 2 more attempts; every other
+       failure code fails the material version at once (failTask).
 servers:
 - url: http://ai-internal.example.invalid/internal/v1
   description: Placeholder; private network only
@@ -139,11 +141,13 @@ paths:
         Ends the task. Spring checks fencing, task state, the source state and access_epoch again, writes
         source_segments and moves the material version from PROCESSING to REVIEW in one commit. The tutor
         still has to review text and math before READY (markMaterialReady). Sending the same body again
-        with the same token returns the same 200 (retry after a lost answer). Totals must match the
+        with the same token returns the same 200 (retry after a lost answer); a different body with the same token
+        after the task ended returns 409 TASK_CLOSED and changes nothing. Every segment is stored as usable;
+        marking a segment unusable is a tutor action in REVIEW (#352). Totals must match the
         segments: extractedCharacters is the sum of segment text lengths, at most 200000. Lengths count
         Unicode code points of the text as sent, like JSON Schema maxLength and the rest of the backend
-        (codePointCount), never UTF-16 units: a math letter such as U+1D465 counts once. Whether
-        whitespace counts toward the 200000 limit is open on #331; until then it counts.
+        (codePointCount), never UTF-16 units: a math letter such as U+1D465 counts once. Whitespace
+        counts too (Dinh, #331, 10/12/2026), including separators the extractor inserts.
       tags:
       - TX08
       parameters:
@@ -178,8 +182,13 @@ paths:
       operationId: failTask
       summary: End a task with a typed failure
       description: |
-        For an EXTRACTION task the material version becomes FAILED with this code; no segment is written.
-        Same fencing checks as a result. Sending the same body again returns the same 200.
+        Ends this attempt; no segment is written. Same fencing checks as a result.
+        EXTRACTOR_TIMEOUT and EXTRACTOR_ERROR are faults of the worker, not of the file: Spring queues the
+        task again (state QUEUED, a new claim gets a higher fencingToken) at most 2 more times, and the
+        material version stays PROCESSING. When no attempt is left, and for every other code at once, the
+        task and the material version become FAILED with this code.
+        Sending the same body again with the same token returns the same 200; a different body with the
+        same token after the attempt ended returns 409 TASK_CLOSED and changes nothing.
       tags:
       - TX08
       - TX11
@@ -400,7 +409,7 @@ components:
           type: array
           minItems: 1
           maxItems: 2000
-          description: TBD 3 in docs/handoff/TB-327.md, the item limit. In reading order; ordinal starts at 1 without gaps.
+          description: The limit of 2000 items is proposed on #327; #331 checks it against real files. In reading order; ordinal starts at 1 without gaps.
           items:
             $ref: '#/components/schemas/ExtractedSegment'
       required:
@@ -449,8 +458,10 @@ components:
     TaskFailureCode:
       type: string
       description: |
-        Rejections of TX08 the tutor can act on, then worker-side faults. NO_TEXT means the PDF needs OCR,
-        which R0 does not do; its threshold is the open question on #331.
+        Rejections of TX08 the tutor can act on, then worker-side faults (retried, see failTask). NO_TEXT
+        means the PDF needs OCR, which R0 does not do: a page has text with at least 50 characters that
+        are not whitespace, and the file is refused when more than half of its pages have less
+        (Dinh, #331, 10/12/2026). An encrypted PDF is ENCRYPTED even with only an owner password.
       enum:
       - MEDIA_MISMATCH
       - CORRUPT
@@ -472,9 +483,11 @@ components:
           format: uuid
         state:
           type: string
+          description: QUEUED only after failTask with EXTRACTOR_TIMEOUT or EXTRACTOR_ERROR while attempts are left.
           enum:
           - COMPLETED
           - FAILED
+          - QUEUED
       required:
       - taskId
       - state

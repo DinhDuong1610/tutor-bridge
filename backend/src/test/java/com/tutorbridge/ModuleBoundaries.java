@@ -1,6 +1,7 @@
 package com.tutorbridge;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
 import com.tngtech.archunit.lang.ArchRule;
 import java.util.ArrayList;
@@ -19,6 +20,13 @@ final class ModuleBoundaries {
             "learning", Set.of("materials", "classes", "identity", "platform"),
             "privacy", Set.of("materials", "learning", "classes", "identity", "platform"));
 
+    /**
+     * Packages inside a module that two people build in parallel (Đính, 04/12/2026, docs/plan/lat-2-ke-hoach.md).
+     * Each talks to its siblings only through {@code <module>.<package>.api}, and they form no cycle.
+     */
+    static final Map<String, Set<String>> PACKAGES = Map.of(
+            "materials", Set.of("source", "access", "planning", "worker"));
+
     private ModuleBoundaries() {}
 
     static List<ArchRule> rulesFor(String root) {
@@ -32,10 +40,21 @@ final class ModuleBoundaries {
                             .allowEmptyShould(true));
                 }
             }
+            // "..internal.." at any depth, so materials.source.internal is as closed as materials.internal.
             rules.add(noClasses().that().resideOutsideOfPackage(root + "." + name + "..")
                     .should().dependOnClassesThat()
-                    .resideInAnyPackage(root + "." + name + ".internal..", root + "." + name + ".web..")
+                    .resideInAnyPackage(root + "." + name + "..internal..", root + "." + name + "..web..")
                     .allowEmptyShould(true));
+        }
+        for (var module : PACKAGES.entrySet()) {
+            String base = root + "." + module.getKey();
+            for (String pkg : module.getValue()) {
+                rules.add(noClasses().that().resideOutsideOfPackage(base + "." + pkg + "..")
+                        .should().dependOnClassesThat()
+                        .resideInAnyPackage(base + "." + pkg + ".internal..", base + "." + pkg + ".web..")
+                        .allowEmptyShould(true));
+            }
+            rules.add(slices().matching(base + ".(*)..").should().beFreeOfCycles().allowEmptyShould(true));
         }
         return rules;
     }

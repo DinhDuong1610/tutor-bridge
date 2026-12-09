@@ -17,7 +17,7 @@ Dặn agent bằng tài liệu là chưa đủ. CI chặn những gì bắt bu�
 | `contract-check` | Code lệch OpenAPI; đổi phá vỡ không có phiên bản | Có: `oasdiff breaking` so `contracts/openapi.yaml` và `contracts/internal-openapi.yaml` với nhánh đích trong `repo.yml` (#40, #327), file chưa có ở nhánh đích thì bỏ qua; lỗi mức ERR thì chặn, cảnh báo chỉ in ra. Phản hồi khớp hợp đồng kiểm bằng `Contract.matches()` (công khai) và `Contract.matchesInternal()` (`/internal/v1`) trong test HTTP, chạy cùng `backend-build` (#47) |
 | `client-sync` | API client sinh ra lệch hợp đồng | Có, `frontend.yml` |
 | `mobile-build`, `web-build` | Build, lint, typecheck, test | Có, `frontend.yml`. Mobile bundle Android; web chạy Vitest từ #55 |
-| `worker-build` | Lint, test worker Python | Khi có worker |
+| `worker-build` | Lint (ruff), định dạng, kiểm kiểu (mypy strict), test (pytest) của worker Python; `uv.lock` lệch `pyproject.toml`; khóa driver DB hay SDK nhà cung cấp AI (INV-40, OP-07) | Có, `worker.yml` (#328). Chỉ chạy khi đổi `ai-worker/` |
 | `dependency-scan` | Phụ thuộc có lỗ hổng nghiêm trọng | Một phần: Dependabot cập nhật hằng tuần. Cần bật Dependabot alerts trong cài đặt repo |
 
 ## Chạy trên máy
@@ -29,6 +29,7 @@ sh scripts/ci/no-handoff.sh   # trước khi chuyển PR sang Ready
 sh scripts/ci/client-sync.sh  # sau khi đổi contracts/openapi.yaml
 sh scripts/ci/contract-check.sh origin/dev  # cả hai file hợp đồng; cần oasdiff trên PATH hoặc Docker đang chạy
 npm run lint && npm run typecheck && npm test
+(cd ai-worker && uv sync --locked && uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest)
 ```
 
 ### Test mobile khi cache Jest trống (#123)
@@ -73,7 +74,7 @@ Các file màn hình (dùng `renderScreen`, không dùng `renderRouter`) chưa c
 ## Quy tắc
 - Action pin theo commit SHA, image pin theo digest. Dependabot đề xuất bản mới qua PR.
 - Workflow chỉ có quyền đọc. Tiêu đề và nội dung PR đi qua biến môi trường, không chèn thẳng vào lệnh.
-- Chỉ chạy kiểm tra của phần có thay đổi, để tiết kiệm phút CI. `backend.yml` chạy khi đổi `backend/`, `infra/db-init/` hoặc nguồn migration. Mọi test backend, gồm test đồng thời, chạy mỗi lần như vậy.
+- Chỉ chạy kiểm tra của phần có thay đổi, để tiết kiệm phút CI. `backend.yml` chạy khi đổi `backend/`, `infra/db-init/` hoặc nguồn migration; `worker.yml` khi đổi `ai-worker/`. Mọi test backend, gồm test đồng thời, chạy mỗi lần như vậy.
 - Không bỏ qua, không tắt kiểm tra để merge. Test chập chờn phải sửa, không chạy lại cho qua.
 - CI chạy trên PR vào `dev` và `main`. CI đỏ trên `dev` là việc ưu tiên số một.
 

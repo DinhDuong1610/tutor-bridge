@@ -64,4 +64,10 @@ npm run start --workspace @tutorbridge/mobile
 npm run dev --workspace @tutorbridge/web
 ```
 
+```bash
+# Python worker (ai-worker/): Python 3.14 và uv 0.13.9 trở lên. Windows gặp lỗi chứng chỉ thì đặt UV_SYSTEM_CERTS=1
+cd ai-worker && uv sync --locked
+uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest
+```
+
 Kiểm tra của CI chạy được trên máy, xem [docs/process/ci.md](docs/process/ci.md). Build, test, lint của phần còn lại được bổ sung cùng task dựng phần đó.

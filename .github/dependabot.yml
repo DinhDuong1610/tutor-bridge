@@ -10,6 +10,19 @@ updates:
       include: scope
     open-pull-requests-limit: 5
 
+  - package-ecosystem: uv
+    directory: /ai-worker
+    schedule:
+      interval: weekly
+    # exclude-newer = "14 days" in ai-worker/pyproject.toml rejects younger releases at lock time.
+    cooldown:
+      default-days: 14
+    target-branch: dev
+    commit-message:
+      prefix: build
+      include: scope
+    open-pull-requests-limit: 5
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

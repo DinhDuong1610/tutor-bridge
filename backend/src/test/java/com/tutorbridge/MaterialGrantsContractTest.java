@@ -94,7 +94,8 @@ class MaterialGrantsContractTest {
     @SuppressWarnings("unchecked")
     void a_version_says_its_type_pages_and_segments() throws IOException {
         var version = (Map<String, Object>) schemas().get("MaterialVersion");
-        assertThat((List<String>) version.get("required")).contains("mediaType", "pageCount", "segmentCount");
+        assertThat((List<String>) version.get("required"))
+                .contains("mediaType", "pageCount", "segmentCount", "lowTextPages");
         var properties = (Map<String, Object>) version.get("properties");
         assertThat((List<String>) ((Map<String, Object>) properties.get("mediaType")).get("enum"))
                 .containsExactlyInAnyOrder("application/pdf",

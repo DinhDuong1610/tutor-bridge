@@ -2680,6 +2680,8 @@ export interface components {
             pageCount: number | null;
             /** @description Extracted segments; null until extraction finishes. The owning tutor counts every segment, anyone else only the usable ones (Issue 352). */
             segmentCount: number | null;
+            /** @description PDF pages, ascending, with fewer than 50 characters that are not whitespace in a file that still passed the NO_TEXT threshold. Their text is not in any segment, so GS07 warns before the tutor confirms (Đính, Issue 331, 10/12/2026). Empty for DOCX and before extraction. */
+            lowTextPages: number[];
         };
         MaterialPage: {
             items: components["schemas"]["MaterialVersion"][];

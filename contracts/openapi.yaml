@@ -10384,6 +10384,18 @@ components:
           minimum: 0
           description: Extracted segments; null until extraction finishes. The owning
             tutor counts every segment, anyone else only the usable ones (Issue 352).
+        lowTextPages:
+          type: array
+          maxItems: 100
+          uniqueItems: true
+          items:
+            type: integer
+            minimum: 1
+            maximum: 100
+          description: PDF pages, ascending, with fewer than 50 characters that are not
+            whitespace in a file that still passed the NO_TEXT threshold. Their text
+            is not in any segment, so GS07 warns before the tutor confirms (Đính, Issue
+            331, 10/12/2026). Empty for DOCX and before extraction.
       required:
       - id
       - classId
@@ -10398,6 +10410,7 @@ components:
       - mediaType
       - pageCount
       - segmentCount
+      - lowTextPages
     MaterialPage:
       type: object
       additionalProperties: false

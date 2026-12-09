@@ -6,3 +6,10 @@
 SET search_path = tutorbridge, public;
 
 ALTER TABLE source_segments ADD COLUMN usable boolean NOT NULL DEFAULT true;
+
+-- Đính on #331 (10/12/2026): pages of an accepted PDF that have too little text are reported, not hidden.
+-- extraction (#331) writes them with the segments; GS07 warns the tutor. Empty for DOCX.
+ALTER TABLE material_versions ADD COLUMN low_text_pages integer[] NOT NULL DEFAULT '{}';
+ALTER TABLE material_versions ADD CONSTRAINT material_versions_low_text_pages_valid
+ CHECK(cardinality(low_text_pages) <= 100 AND 1 <= ALL(low_text_pages) AND 100 >= ALL(low_text_pages)
+       AND array_position(low_text_pages, NULL) IS NULL);

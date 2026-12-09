@@ -234,7 +234,8 @@ class Worker:
             log.error("task %s: failure refused (%s)", task.task_id, e)
             return
         if sent is not None:
-            log.info("task %s: failed with %s", task.task_id, failure.code)
+            # QUEUED: Spring retries EXTRACTOR_TIMEOUT and EXTRACTOR_ERROR with a new claim (#327).
+            log.info("task %s: failed with %s, task now %s", task.task_id, failure.code, sent)
 
     def _retry[T](
         self, task: ClaimedTask, context: TaskContext, what: str, call: Callable[[], T]

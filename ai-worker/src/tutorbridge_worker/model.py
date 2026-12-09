@@ -168,11 +168,11 @@ def parse_claimed_task(body: Any) -> ClaimedTask:
 
 
 def parse_outcome_state(body: Any) -> str:
-    """TaskOutcome.state: COMPLETED or FAILED."""
+    """TaskOutcome.state: COMPLETED, FAILED, or QUEUED when Spring retries a worker fault."""
     if not isinstance(body, dict):
         raise ProtocolError("task outcome is not an object")
     state = _field(body, "state", str)
-    if state not in ("COMPLETED", "FAILED"):
+    if state not in ("COMPLETED", "FAILED", "QUEUED"):
         raise ProtocolError("unknown task outcome state")
     return str(state)
 

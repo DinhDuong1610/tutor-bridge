@@ -211,9 +211,13 @@ def test_a_handler_error_fails_the_task_without_logging_its_message(
     worker = Running(spring, broken)
     wait_until(lambda: spring.tasks[task_id].state == "FAILED")
     assert worker.stop() is None
-    stored = spring.tasks[task_id].result
-    assert stored is not None
-    assert stored["code"] == "EXTRACTOR_ERROR"
+    # Spring queues a worker fault again twice, then fails the version (#327).
+    assert spring.tasks[task_id].history == [
+        (1, "failTask", "EXTRACTOR_ERROR", "QUEUED"),
+        (2, "failTask", "EXTRACTOR_ERROR", "QUEUED"),
+        (3, "failTask", "EXTRACTOR_ERROR", "FAILED"),
+    ]
+    assert "task now QUEUED" in caplog.text
     assert "bí mật" not in caplog.text
     assert "ValueError" in caplog.text
 
@@ -256,11 +260,12 @@ def test_a_result_the_contract_refuses_becomes_extractor_error(spring: FakeSprin
     task_id = spring.add_task()
     spring.inject["submitExtraction"] = [400]
     worker = Running(spring, returning(result()))
-    wait_until(lambda: spring.tasks[task_id].state == "FAILED")
+    wait_until(lambda: spring.tasks[task_id].state == "COMPLETED")
     assert worker.stop() is None
-    stored = spring.tasks[task_id].result
-    assert stored is not None
-    assert stored["code"] == "EXTRACTOR_ERROR"
+    assert spring.tasks[task_id].history == [
+        (1, "failTask", "EXTRACTOR_ERROR", "QUEUED"),
+        (2, "submitExtraction", None, "COMPLETED"),
+    ]
 
 
 def test_nothing_is_sent_after_the_deadline(spring: FakeSpring) -> None:

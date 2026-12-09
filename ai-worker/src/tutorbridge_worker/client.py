@@ -98,7 +98,7 @@ class InternalClient:
         return _parsed("submitExtraction", parse_outcome_state, data)
 
     def fail(self, task_id: UUID, token: int, failure: Failure) -> str:
-        """Returns the task state Spring reports, FAILED."""
+        """Returns the task state Spring reports: FAILED, or QUEUED when it retries a worker fault."""
         _, data = self._json("failTask", "PUT", f"/tasks/{task_id}/failure", failure_body(token, failure))
         return _parsed("failTask", parse_outcome_state, data)
 

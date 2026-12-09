@@ -12,6 +12,7 @@ from tutorbridge_worker.model import (
     TaskKind,
     extraction_body,
     parse_claimed_task,
+    parse_outcome_state,
 )
 from tutorbridge_worker.settings import Settings, SettingsError, default_worker_id
 
@@ -107,3 +108,13 @@ def test_refuses_an_answer_off_the_contract(changes: dict[str, Any]) -> None:
 def test_extracted_characters_count_code_points_not_utf16_units() -> None:
     result = Extraction("v", None, (Segment(1, "a", "\U0001d465 = 1"), Segment(2, "b", "Tiếng Việt")))
     assert extraction_body(1, result)["extractedCharacters"] == 5 + len("Tiếng Việt")
+
+
+@pytest.mark.parametrize("state", ["COMPLETED", "FAILED", "QUEUED"])
+def test_reads_every_task_outcome_state(state: str) -> None:
+    assert parse_outcome_state({"taskId": "6f1c2b1e-8a4d-4c1a-9f57-0b6d2f3c4e5a", "state": state}) == state
+
+
+def test_refuses_an_unknown_task_outcome_state() -> None:
+    with pytest.raises(ProtocolError):
+        parse_outcome_state({"taskId": "6f1c2b1e-8a4d-4c1a-9f57-0b6d2f3c4e5a", "state": "RUNNING"})

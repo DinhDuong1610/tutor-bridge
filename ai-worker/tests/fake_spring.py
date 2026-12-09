@@ -3,7 +3,8 @@
 It keeps the rules the worker depends on (#327, ADR-0005): claim hands out the oldest QUEUED task or a
 RUNNING one whose lease has run out, each time with a fencing token one higher; every later call with
 an older token gets 409 STALE_FENCING; a closed task gets 409 TASK_CLOSED; the same result sent again
-with the same token gets the same 200. It is not the real implementation (#329) and checks no
+with the same token gets the same 200; EXTRACTOR_TIMEOUT and EXTRACTOR_ERROR queue the task again at most
+twice (Dinh, #327, 09/12/2026). It is not the real implementation (#329) and checks no
 permission.
 """
 
@@ -20,6 +21,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
 TOKEN = "test-token-" + "x" * 40
+RETRIED = {"EXTRACTOR_TIMEOUT", "EXTRACTOR_ERROR"}
 PDF = "application/pdf"
 
 
@@ -36,6 +38,10 @@ class Task:
     deadline: float = 0.0
     result: dict[str, Any] | None = None
     result_token: int | None = None
+    result_state: str | None = None
+    attempts_left: int = 2
+    # (fencing token, operation, failure code or None, state answered) of every accepted end.
+    history: list[tuple[int, str, str | None, str]] = field(default_factory=list)
 
 
 @dataclass
@@ -86,7 +92,7 @@ class FakeSpring:
                 return 409, {"code": "STALE_FENCING"}
             if operation in ("submitExtraction", "failTask") and task.result_token == token:
                 if task.result == body:
-                    return 200, {"taskId": task.task_id, "state": task.state}
+                    return 200, {"taskId": task.task_id, "state": task.result_state}
                 return 409, {"code": "TASK_CLOSED"}
             if task.state != "RUNNING" or now >= task.deadline:
                 return 409, {"code": "TASK_CLOSED"}
@@ -95,9 +101,18 @@ class FakeSpring:
                 return 200, self._lease(task)
             if operation == "readTaskFile":
                 return 200, task.content
-            task.state = "COMPLETED" if operation == "submitExtraction" else "FAILED"
+            code = body.get("code") if operation == "failTask" else None
+            if operation == "submitExtraction":
+                task.state = "COMPLETED"
+            elif code in RETRIED and task.attempts_left > 0:
+                task.attempts_left -= 1
+                task.state = "QUEUED"
+            else:
+                task.state = "FAILED"
             task.result = body
             task.result_token = token
+            task.result_state = task.state
+            task.history.append((token, operation, code, task.state))
             return 200, {"taskId": task.task_id, "state": task.state}
 
     def _claim(self, body: Any, now: float) -> tuple[int, Any]:

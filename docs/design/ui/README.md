@@ -69,10 +69,10 @@ Cập nhật khi đổi trạng thái. **Chưa vẽ** → **Nháp** → **Đã d
 
 | Mã | Màn hình | Kênh | Luồng | Issue giao diện | Thiết kế | Node |
 |---|---|---|---|---|---|---|
-| GS06 | Kho học liệu của lớp (tab Học liệu) | Android | F04 | #333 | Đã duyệt v1, TBD còn mở | [212:526](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=212-526) (section), [đặc tả](screens/GS06.md) |
+| GS06 | Kho học liệu của lớp (tab Học liệu) | Android | F04 | #333 | Đã duyệt v1 | [212:526](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=212-526) (section), [đặc tả](screens/GS06.md) |
 | GS07 | Nguồn và quyền học liệu | Android | F04 | #333 | Đã duyệt v1; nút "Không dùng" chờ #352 | [212:527](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=212-527) (section), [đặc tả](screens/GS07.md) |
 | GS08 | Bối cảnh soạn bài | Android | F04 | #337 | Đã duyệt v1 | [212:528](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=212-528) (section), [đặc tả](screens/GS08.md) |
-| GS09 | Biên tập bản soạn và mở nguồn | Android | F04 | #337 | Đã duyệt v1, TBD còn mở | [212:529](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=212-529) (section), [đặc tả](screens/GS09.md) |
+| GS09 | Biên tập bản soạn và mở nguồn | Android | F04 | #337 | Đã duyệt v1; trang sửa hoạt động vẽ ở #337 | [212:529](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=212-529) (section), [đặc tả](screens/GS09.md) |
 | GS10 | Duyệt và công bố bài soạn | Android | F04 | #338 | Đã duyệt v1 | [212:530](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=212-530) (section), [đặc tả](screens/GS10.md) |
 | CL06 | Bài soạn đã công bố | Android | F04 | #338 | Đã duyệt v1 | [212:531](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=212-531) (section), [đặc tả](screens/CL06.md) |
 

@@ -163,7 +163,14 @@ class Worker:
                 log.warning("task %s lost (%s); stopping it", task.task_id, e)
                 context.lost.set()
                 return
-            except (Unauthorized, Rejected, Unavailable) as e:
+            except Unauthorized as e:
+                # Same as a 401 anywhere else: stop the task, send nothing more, end the worker.
+                log.error("task %s: heartbeat refused (%s); stopping the worker", task.task_id, e)
+                self._refused = str(e)
+                self.request_stop()
+                context.lost.set()
+                return
+            except (Rejected, Unavailable) as e:
                 # Keep working: if another worker claims the task meanwhile, fencing rejects us later.
                 log.warning("task %s: heartbeat failed (%s)", task.task_id, e)
 

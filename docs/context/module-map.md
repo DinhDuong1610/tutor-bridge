@@ -49,7 +49,7 @@ Mũi tên chỉ một chiều. Khi mô-đun thấp cần báo mô-đun cao, dùn
 | `materials.planning` | TX10 bối cảnh, TX12–TX15 bản soạn, duyệt, công bố | `preparation_contexts`, `context_sources`, `context_logs`, `lesson_plans`, `plan_versions`, `plan_activities`, `plan_dependencies`, `plan_citations`, `private_plan_answers`, `plan_publications`, `answer_releases` |
 | `materials.worker` | `/internal/v1`, TX11 lease và fencing | Bảng hàng đợi tác vụ (chờ Đính chốt ở #327), `ai_policies`, `ai_jobs`, `ai_attempts`, `quota_counters`, `budget_ledgers`, `ai_reservations`, `worker_slots` |
 
-- Mỗi gói có `api`, `internal`, `web` như một mô-đun. Gói này chỉ gọi gói kia qua `materials.<gói>.api`, không dùng `internal` hay `web` của nhau; bốn gói không phụ thuộc vòng. `ArchitectureTest` kiểm các luật này (#330).
+- Mỗi gói có `api`, `internal`, `web` như một mô-đun. Bên ngoài một gói, kể cả gói anh em và mô-đun khác, chỉ dùng được `materials.<gói>.api`, không dùng gói con nào khác của nó; bốn gói không phụ thuộc vòng. `ArchitectureTest` kiểm các luật này (#330).
 - Gói này không đọc hay ghi bảng của gói kia. ArchUnit không kiểm được SQL, nên người rà phải xem.
 - Mô-đun khác cũng chỉ dùng `materials.<gói>.api`: `internal` và `web` ở mọi tầng của một mô-đun đều đóng với bên ngoài.
 - Bảng của từng gói ở trên là đề xuất của #330 theo việc mỗi gói làm; gói `worker` chờ #327 chốt.

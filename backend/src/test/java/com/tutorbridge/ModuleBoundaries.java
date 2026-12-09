@@ -1,5 +1,7 @@
 package com.tutorbridge;
 
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideOutsideOfPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
@@ -23,6 +25,7 @@ final class ModuleBoundaries {
     /**
      * Packages inside a module that two people build in parallel (Đính, 04/12/2026, docs/plan/lat-2-ke-hoach.md).
      * Each talks to its siblings only through {@code <module>.<package>.api}, and they form no cycle.
+     * The same holds for other modules.
      */
     static final Map<String, Set<String>> PACKAGES = Map.of(
             "materials", Set.of("source", "access", "planning", "worker"));
@@ -49,9 +52,10 @@ final class ModuleBoundaries {
         for (var module : PACKAGES.entrySet()) {
             String base = root + "." + module.getKey();
             for (String pkg : module.getValue()) {
+                // Only the api package is open: not internal, not web, nor any other sub-package.
                 rules.add(noClasses().that().resideOutsideOfPackage(base + "." + pkg + "..")
-                        .should().dependOnClassesThat()
-                        .resideInAnyPackage(base + "." + pkg + ".internal..", base + "." + pkg + ".web..")
+                        .should().dependOnClassesThat(resideInAPackage(base + "." + pkg + "..")
+                                .and(resideOutsideOfPackage(base + "." + pkg + ".api..")))
                         .allowEmptyShould(true));
             }
             rules.add(slices().matching(base + ".(*)..").should().beFreeOfCycles().allowEmptyShould(true));

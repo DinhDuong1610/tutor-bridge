@@ -39,6 +39,9 @@ class MaterialContentContractTest {
         var response = new MockHttpServletResponse();
         response.setStatus(status);
         response.setContentType(contentType);
+        if (status == 200) {
+            response.setHeader("ETag", "\"1\"");
+        }
         response.getOutputStream().write(body.getBytes(StandardCharsets.UTF_8));
         return contract.violations("PUT", PATH, response);
     }
@@ -101,6 +104,26 @@ class MaterialContentContractTest {
                     assertThat(p.get("in")).isEqualTo("header");
                     assertThat(p.get("required")).isEqualTo(true);
                 });
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void storing_bytes_keeps_the_revision_and_answers_with_its_etag() throws IOException {
+        // Review on #350: completeMaterialUpload needs If-Match, so the PUT must say which revision to send.
+        var ok = (Map<String, Object>) ((Map<String, Object>) operation().get("responses")).get("200");
+        assertThat(((Map<String, Object>) ok.get("headers")).keySet()).contains("ETag");
+        assertThat(description()).contains("Storing the bytes does not change the version revision");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void completing_does_not_check_the_ticket_and_cleanup_waits_fifteen_minutes() throws IOException {
+        var paths = (Map<String, Object>) yaml().get("paths");
+        var complete = (Map<String, Object>) ((Map<String, Object>) paths
+                .get("/material-versions/{materialVersionId}/complete-upload")).get("post");
+        assertThat(((String) complete.get("description")).replaceAll("\\s+", " "))
+                .contains("Does not check expiresAt")
+                .contains("only when it is still UPLOADING 15 minutes after expiresAt");
     }
 
     @Test

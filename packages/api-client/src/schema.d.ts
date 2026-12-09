@@ -387,7 +387,7 @@ export interface paths {
         put?: never;
         /**
          * Verify stored blob and enqueue processing
-         * @description Verify actual bytes, checksum and metadata before accepting; outbox drives extraction. Object-store + DB is a staged workflow, with orphan cleanup, not a distributed atomic transaction.
+         * @description Verify actual bytes, checksum and metadata before accepting; outbox drives extraction. Object-store + DB is a staged workflow, with orphan cleanup, not a distributed atomic transaction. Does not check expiresAt, since an uploadMaterialContent that arrived in time may finish storing after it (Đính, 09/12/2026, PR 350). Cleanup removes a version and its stored bytes only when it is still UPLOADING 15 minutes after expiresAt; until then it counts toward the 20 versions of the class.
          */
         post: operations["completeMaterialUpload"];
         delete?: never;
@@ -406,7 +406,7 @@ export interface paths {
         get?: never;
         /**
          * Receive the file bytes of a reserved material upload
-         * @description Receives the file bytes for a material version created by createMaterialUpload (UploadTicket.uploadUrl points here in R0). Bytes go to private storage behind the object store, never a public URL. The ticket is checked when the request arrives: the version must be UPLOADING and the request must arrive before expiresAt (at most 60 s after createMaterialUpload, F04), else 409 MATERIAL_UPLOAD_EXPIRED. A body that started in time is not cut off when the ticket expires during the transfer; completeMaterialUpload still checks the stored bytes. No longer UPLOADING when the request arrives or when the bytes are stored: 409 MATERIAL_UPLOAD_CLOSED. Content-Type must equal the declared mediaType, the body length the declared sizeBytes (at most 10 MiB), and both the x-content-sha256 header and the SHA-256 of the body must equal the sha256 declared by createMaterialUpload, else 422 VALIDATION_FAILED. File structure (real type, PDF text, macros, encryption) is checked by completeMaterialUpload and extraction, not here. Idempotency (INV-20): the receipt payload is {materialVersionId, bodySha256}. Content-Type and length are not in it, since they must equal what the upload declared. Same key, same materialVersionId and same bytes replays the version after the owner is checked again; same key with another materialVersionId or other bytes is 409. A new key while still UPLOADING stores the bytes again; since every accepted body has the declared SHA-256, the stored bytes never differ from the ones completeMaterialUpload checks.
+         * @description Receives the file bytes for a material version created by createMaterialUpload (UploadTicket.uploadUrl points here in R0). Bytes go to private storage behind the object store, never a public URL. The ticket is checked when the request arrives: the version must be UPLOADING and the request must arrive before expiresAt (at most 60 s after createMaterialUpload, F04), else 409 MATERIAL_UPLOAD_EXPIRED. A body that started in time is not cut off when the ticket expires during the transfer; completeMaterialUpload still checks the stored bytes. No longer UPLOADING when the request arrives or when the bytes are stored: 409 MATERIAL_UPLOAD_CLOSED. Content-Type must equal the declared mediaType, the body length the declared sizeBytes (at most 10 MiB), and both the x-content-sha256 header and the SHA-256 of the body must equal the sha256 declared by createMaterialUpload, else 422 VALIDATION_FAILED. File structure (real type, PDF text, macros, encryption) is checked by completeMaterialUpload and extraction, not here. Idempotency (INV-20): the receipt payload is {materialVersionId, bodySha256}. Content-Type and length are not in it, since they must equal what the upload declared. Same key, same materialVersionId and same bytes replays the version after the owner is checked again; same key with another materialVersionId or other bytes is 409. A new key while still UPLOADING stores the bytes again; since every accepted body has the declared SHA-256, the stored bytes never differ from the ones completeMaterialUpload checks. Storing the bytes does not change the version revision.
          */
         put: operations["uploadMaterialContent"];
         post?: never;
@@ -4715,6 +4715,8 @@ export interface operations {
             /** @description Bytes stored; the version stays UPLOADING until completeMaterialUpload */
             200: {
                 headers: {
+                    /** @description Strong version ETag. Storing bytes does not change the revision, so it equals the ETag of createMaterialUpload and is the If-Match of completeMaterialUpload. */
+                    ETag?: string;
                     "Cache-Control"?: "private, no-store";
                     [name: string]: unknown;
                 };

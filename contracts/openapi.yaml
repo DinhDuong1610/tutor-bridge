@@ -1378,7 +1378,11 @@ paths:
       summary: Verify stored blob and enqueue processing
       description: Verify actual bytes, checksum and metadata before accepting; outbox
         drives extraction. Object-store + DB is a staged workflow, with orphan cleanup,
-        not a distributed atomic transaction.
+        not a distributed atomic transaction. Does not check expiresAt, since an uploadMaterialContent
+        that arrived in time may finish storing after it (Đính, 09/12/2026, PR 350).
+        Cleanup removes a version and its stored bytes only when it is still UPLOADING
+        15 minutes after expiresAt; until then it counts toward the 20 versions of
+        the class.
       tags:
       - TX07
       x-authorization: Owning TUTOR
@@ -1468,7 +1472,8 @@ paths:
         after the owner is checked again; same key with another materialVersionId
         or other bytes is 409. A new key while still UPLOADING stores the bytes again;
         since every accepted body has the declared SHA-256, the stored bytes never
-        differ from the ones completeMaterialUpload checks.'
+        differ from the ones completeMaterialUpload checks. Storing the bytes does not
+        change the version revision.'
       parameters:
       - name: materialVersionId
         in: path
@@ -1489,6 +1494,11 @@ paths:
         '200':
           description: Bytes stored; the version stays UPLOADING until completeMaterialUpload
           headers:
+            ETag:
+              description: Strong version ETag. Storing bytes does not change the revision,
+                so it equals the ETag of createMaterialUpload and is the If-Match of completeMaterialUpload.
+              schema:
+                type: string
             Cache-Control:
               schema:
                 const: private, no-store

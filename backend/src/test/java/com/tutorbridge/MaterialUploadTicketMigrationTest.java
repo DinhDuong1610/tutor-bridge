@@ -101,6 +101,14 @@ class MaterialUploadTicketMigrationTest extends IntegrationTest {
     }
 
     @Test
+    void the_creation_time_has_no_database_default() {
+        // The app writes created_at and expires_at from one Clock (review on #350): no silent now().
+        assertThat(jdbc.sql("select column_default from information_schema.columns where table_schema = 'tutorbridge'"
+                        + " and table_name = 'material_versions' and column_name = 'created_at'")
+                .query(String.class).optional()).isEmpty();
+    }
+
+    @Test
     void a_blank_name_or_basis_is_refused() {
         assertThatThrownBy(() -> insert("30 seconds", "   ", "Tự soạn"))
                 .extracting(e -> ((SQLException) e).getSQLState()).isEqualTo(CHECK_VIOLATION);

@@ -8,7 +8,7 @@ Thiết kế gốc liệt kê mô-đun ở mức nhóm. Việc gán từng bản
 |---|---|---|---|---|
 | Identity & Profiles | `identity` | F01 | UC01–UC03 | 18 |
 | Matching & Classes | `classes` | F02, F03 | UC04–UC08 | 19 |
-| Materials & Planning | `materials` | F04 | UC10, UC11 | 23 |
+| Materials & Planning | `materials` | F04 | UC10, UC11 | 24 |
 | Learning | `learning` | F05 | UC09, UC12, UC13 | 12 |
 | Support & Privacy | `privacy` | F06 | UC14, UC16 | 10 |
 | Platform | `platform` | Dùng chung | UC15, FR-37 | 4 |

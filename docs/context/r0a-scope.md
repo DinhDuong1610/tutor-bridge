@@ -91,7 +91,7 @@ Trên môi trường thử, gia sư của một lớp đã chốt tải học li
 | Tác vụ AI | 4 | `getAiAvailability` (TX10, trạng thái AI tắt và quota), `createAiJob`, `getAiJob`, `cancelAiJob`: chỉ trả trạng thái AI tắt, không tạo kết quả |
 | Bản soạn | 6 | `createPlanVersion`, `getPlanDraft`, `updatePlanDraft`, `approvePlanVersion`, `publishPlanVersion`, `getPublication` |
 
-F04 có 21 thao tác này, #326 thêm `uploadMaterialContent`; cùng `releaseAssignmentAnswer` và `getReleasedAnswer` của UC12 (không làm ở Lát 2) là 23 thao tác của `materials` trong `module-map`.
+F04 có 21 thao tác này, #326 thêm `uploadMaterialContent`; cùng `releaseAssignmentAnswer` và `getReleasedAnswer` của UC12 (không làm ở Lát 2) là 24 thao tác của `materials` trong `module-map`.
 
 Thêm: hợp đồng nội bộ `/internal/v1` cho worker (#327, ADR-0005), PR hợp đồng riêng. `uploadMaterialContent` (#326) nhận byte qua backend giống `uploadEvidenceContent`; ticket 60 giây (F04) kiểm khi request tới (Đính, 09/12/2026); migration V23 thêm hạn ticket, tên tệp và căn cứ chia sẻ vào `material_versions`.
 

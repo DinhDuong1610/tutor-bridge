@@ -1595,7 +1595,9 @@ paths:
       operationId: listSourceSegments
       summary: Read extracted segments with original-view authorization
       description: Current membership, material state, grant expiry and epoch checked
-        before text output. READ_DERIVATIVE alone does not grant raw text.
+        before text output. READ_DERIVATIVE alone does not grant raw text. The owning
+        tutor sees every segment with usable; a grantee sees only usable segments
+        (Issue #352).
       tags:
       - TX15
       x-authorization: TUTOR source owner/reviewer or VIEW_ORIGINAL grantee
@@ -1651,7 +1653,8 @@ paths:
     get:
       operationId: getSourceSegment
       summary: Read one stable source locator
-      description: Read one stable source locator
+      description: Read one stable source locator. A segment marked not used (setSourceSegmentUsability)
+        is 404 to anyone but the owning tutor (Issue #352).
       tags:
       - TX15
       x-authorization: VIEW_ORIGINAL or owning TUTOR
@@ -1701,13 +1704,90 @@ paths:
           $ref: '#/components/responses/Problem'
         '428':
           $ref: '#/components/responses/Problem'
+  /source-segments/{segmentId}/usability:
+    put:
+      operationId: setSourceSegmentUsability
+      summary: Mark one extracted segment as not used, or use it again
+      description: 'AC-UC10-02 (Issue #352, Đính 09/12/2026): the owning tutor marks
+        a wrongly extracted segment, such as a broken formula, as not used, or undoes
+        it with usable true. Only while the version is REVIEW, else 409 MATERIAL_NOT_IN_REVIEW.
+        If-Match is the material version ETag (its revision); a change increments
+        the revision and the answer carries the new ETag. Setting the value it already
+        has changes nothing and keeps the revision. A segment marked not used is never
+        cited (updatePlanDraft, approvePlanVersion) and is hidden from grantees (listSourceSegments,
+        getSourceSegment). Idempotency (INV-20): the receipt payload is {segmentId,
+        usable}; same key with another segment or value is 409.'
+      tags:
+      - TX08
+      x-authorization: Owning class TUTOR only; anyone else gets 404.
+      x-transaction: TX08
+      parameters:
+      - name: segmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            ETag:
+              description: Strong ETag of the material version after the change
+              schema:
+                type: string
+            X-Operation-Id:
+              description: Actor-scoped command receipt id
+              schema:
+                type: string
+                format: uuid
+            Cache-Control:
+              schema:
+                const: private, no-store
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SourceSegment'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '412':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/Problem'
+        '500':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SegmentUsabilityInput'
   /material-versions/{materialVersionId}/ready:
     post:
       operationId: markMaterialReady
       summary: Confirm extraction and source rights
       description: Require REVIEW state, readable text, PDF <=100 pages, <=200000
         extracted characters, no unsupported input. Teacher confirms math/text and
-        rights. Index readiness tracked by extraction configuration.
+        rights. Index readiness tracked by extraction configuration. Segments marked
+        not used do not block confirmation; when no segment is usable, 422 NO_USABLE_SEGMENT
+        (Issue #352).
       tags:
       - TX08
       x-authorization: Owning class TUTOR
@@ -2360,7 +2440,8 @@ paths:
       summary: Save exact draft revision
       description: Only DRAFT mutable with If-Match; approved content immutable. Preserve
         typed input on validation errors. Validate citations same class/version/segment.
-        Source removal must also remove dependent text and be re-reviewed.
+        A citation of a segment marked not used is 422 SOURCE_SEGMENT_NOT_USABLE
+        (Issue #352). Source removal must also remove dependent text and be re-reviewed.
       tags:
       - TX12
       x-authorization: Class TUTOR only
@@ -2429,7 +2510,8 @@ paths:
       summary: Approve exact reviewed content version
       description: Lock plan/version then source ids ascending; validate goal/current
         membership, source state/capabilities/epoch, warnings and activity sum=class
-        duration. Approval does not publish.
+        duration. A citation of a segment marked not used is 422 SOURCE_SEGMENT_NOT_USABLE
+        (Issue #352). Approval does not publish.
       tags:
       - TX13
       x-authorization: Class TUTOR only
@@ -10267,11 +10349,24 @@ components:
           type: string
           maxLength: 200000
           minLength: 1
+        usable:
+          type: boolean
+          description: False when the owning tutor marked the segment as not used
+            (AC-UC10-02). Grantees only ever see true.
       required:
       - id
       - materialVersionId
       - locator
       - text
+      - usable
+    SegmentUsabilityInput:
+      type: object
+      additionalProperties: false
+      properties:
+        usable:
+          type: boolean
+      required:
+      - usable
     SegmentPage:
       type: object
       additionalProperties: false

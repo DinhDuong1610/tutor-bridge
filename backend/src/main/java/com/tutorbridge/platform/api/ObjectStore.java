@@ -1,16 +1,34 @@
-package com.tutorbridge.identity.internal;
+package com.tutorbridge.platform.api;
 
+import com.tutorbridge.platform.internal.LocalObjectStore;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.stream.Stream;
 
 /**
- * Private storage for evidence bytes (#12 Q1). R0 writes to a local directory ({@link LocalObjectStore});
- * an object store such as S3 replaces it later without an API change. Never called inside a database
- * transaction (INV-18), and no key or path it uses ever reaches a DTO, an error or a log (AC-UC03-03).
+ * Private storage for uploaded bytes (#12 Q1): tutor evidence, and class materials from #330. R0 writes to a
+ * local directory ({@link #local}); an object store such as S3 replaces it later without an API change.
+ * Never called inside a database transaction (INV-18), and no key or path it uses ever reaches a DTO, an
+ * error or a log (AC-UC03-03).
+ *
+ * <p>Each module gets its own store over its own directory. A module's orphan sweep lists every key of its
+ * store and deletes the ones its own table does not know, so two modules sharing one directory would delete
+ * each other's bytes.
  */
-interface ObjectStore {
+public interface ObjectStore {
+
+    /**
+     * A store in {@code root}: {@code <root>/objects/<key>}, staged under {@code <root>/tmp} on the same file
+     * system so the final move is atomic. Every API instance must see the same directory (INV-80).
+     *
+     * @param setting the configuration key that names {@code root}, for the startup error when it is not
+     *     writable; the path itself is not logged
+     */
+    static ObjectStore local(Path root, String setting) {
+        return new LocalObjectStore(root, setting);
+    }
 
     /**
      * Copies at most {@code limit} + 1 bytes of {@code body} to a staging area, hashing them on the way.

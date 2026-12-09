@@ -164,6 +164,7 @@ web/src/
 3. Test Server Action và form như test mẫu.
 
 ## Python worker
+- Công cụ (Huy chọn, 08/12/2026, #328): uv và `uv.lock`; ruff lint và định dạng; mypy `--strict`; pytest. Lệnh ở `ai-worker/README.md`. `exclude-newer = "14 days"` giữ quy tắc bản phát hành ít nhất hai tuần.
 - Không trạng thái, không kết nối DB. Mọi dữ liệu đi qua `/internal/v1`.
 - Prompt, model, cấu hình có phiên bản. Đầu ra kiểm theo schema.
 - Có deadline, số lần thử có giới hạn, ghi chi phí kể cả khi lỗi.

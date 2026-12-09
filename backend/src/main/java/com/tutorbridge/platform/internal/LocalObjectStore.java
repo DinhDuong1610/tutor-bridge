@@ -1,5 +1,6 @@
-package com.tutorbridge.identity.internal;
+package com.tutorbridge.platform.internal;
 
+import com.tutorbridge.platform.api.ObjectStore;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -16,31 +17,29 @@ import java.util.HexFormat;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
-import org.springframework.stereotype.Component;
 
 /**
  * {@link ObjectStore} in a local directory: {@code <dir>/objects/<key>}, staged under {@code <dir>/tmp}
  * on the same file system so the final move is atomic. Every API instance must see the same directory
- * (INV-80); nothing is kept in memory.
+ * (INV-80); nothing is kept in memory. Created through {@link ObjectStore#local}, one per module.
  */
-@Component
-class LocalObjectStore implements ObjectStore {
+public final class LocalObjectStore implements ObjectStore {
 
-    /** Keys are minted by {@link EvidenceUploads}; anything else could leave the directory. */
+    /** Keys are UUIDs minted by the owning module; anything else could leave the directory. */
     private static final Pattern KEY = Pattern.compile("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}");
     private static final int BUFFER = 64 * 1024;
 
     private final Path objects;
     private final Path staging;
 
-    LocalObjectStore(EvidenceStoreProperties properties) {
-        this.objects = properties.root().resolve("objects");
-        this.staging = properties.root().resolve("tmp");
+    public LocalObjectStore(Path root, String setting) {
+        this.objects = root.resolve("objects");
+        this.staging = root.resolve("tmp");
         try {
             Files.createDirectories(objects);
             Files.createDirectories(staging);
         } catch (IOException e) {
-            throw new UncheckedIOException("tutorbridge.identity.evidence.dir is not writable", e);
+            throw new UncheckedIOException(setting + " is not writable", e);
         }
     }
 

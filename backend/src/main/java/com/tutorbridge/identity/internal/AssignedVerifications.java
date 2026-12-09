@@ -3,6 +3,7 @@ package com.tutorbridge.identity.internal;
 import com.tutorbridge.platform.api.Actor;
 import com.tutorbridge.platform.api.ApiException;
 import com.tutorbridge.platform.api.Cursor;
+import com.tutorbridge.platform.api.ObjectStore;
 import com.tutorbridge.platform.api.Page;
 import java.io.IOException;
 import java.io.InputStream;
@@ -47,7 +48,7 @@ public class AssignedVerifications {
     private final AssignedVerificationRepository verifications;
     private final ObjectStore store;
 
-    AssignedVerifications(AssignedVerificationRepository verifications, ObjectStore store) {
+    AssignedVerifications(AssignedVerificationRepository verifications, @EvidenceStore ObjectStore store) {
         this.verifications = verifications;
         this.store = store;
     }

@@ -39,6 +39,21 @@ identity ─> platform
 
 Mũi tên chỉ một chiều. Khi mô-đun thấp cần báo mô-đun cao, dùng sự kiện qua outbox, không gọi ngược. Ví dụ `classes` kết thúc lớp, `materials` và `learning` nhận sự kiện để chặn tạo mới.
 
+## Bốn gói của `materials`
+Đính chốt ngày 04/12/2026 (`docs/plan/lat-2-ke-hoach.md`, mục "Đã chốt") để hai người làm song song trong một mô-đun:
+
+| Gói | Việc | Bảng |
+|---|---|---|
+| `materials.source` | TX07 tải, TX08 trích xuất, đọc học liệu | `materials`, `material_versions`, `source_segments` |
+| `materials.access` | TX09 cấp, thu hồi, kiểm quyền khi đọc, proxy tệp gốc; API khóa nguồn và kiểm epoch trong giao dịch của bên gọi | `material_grants`, `revocation_ledger` |
+| `materials.planning` | TX10 bối cảnh, TX12–TX15 bản soạn, duyệt, công bố | `preparation_contexts`, `context_sources`, `context_logs`, `lesson_plans`, `plan_versions`, `plan_activities`, `plan_dependencies`, `plan_citations`, `private_plan_answers`, `plan_publications`, `answer_releases` |
+| `materials.worker` | `/internal/v1`, TX11 lease và fencing | Bảng hàng đợi tác vụ (chờ Đính chốt ở #327), `ai_policies`, `ai_jobs`, `ai_attempts`, `quota_counters`, `budget_ledgers`, `ai_reservations`, `worker_slots` |
+
+- Mỗi gói có `api`, `internal`, `web` như một mô-đun. Bên ngoài một gói, kể cả gói anh em và mô-đun khác, chỉ dùng được `materials.<gói>.api`, không dùng gói con nào khác của nó; bốn gói không phụ thuộc vòng. `ArchitectureTest` kiểm các luật này (#330).
+- Gói này không đọc hay ghi bảng của gói kia. ArchUnit không kiểm được SQL, nên người rà phải xem.
+- Mô-đun khác cũng chỉ dùng `materials.<gói>.api`: `internal` và `web` ở mọi tầng của một mô-đun đều đóng với bên ngoài.
+- Bảng của từng gói ở trên là đề xuất của #330 theo việc mỗi gói làm; gói `worker` chờ #327 chốt.
+
 ## Thành phần ngoài backend
 | Thành phần | Trách nhiệm | Không được |
 |---|---|---|

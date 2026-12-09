@@ -4,7 +4,8 @@ import java.nio.file.Path;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * {@code tutorbridge.identity.evidence.*}: where {@link LocalObjectStore} keeps evidence bytes (#12 Q1).
+ * {@code tutorbridge.identity.evidence.*}: where the evidence {@link com.tutorbridge.platform.api.ObjectStore}
+ * keeps its bytes (#12 Q1).
  * Required; the app refuses to start without it rather than writing into its working directory.
  *
  * @param dir a directory every API instance shares, outside any public web root

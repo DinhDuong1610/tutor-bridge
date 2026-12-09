@@ -1,5 +1,6 @@
 package com.tutorbridge.identity.internal;
 
+import com.tutorbridge.platform.api.ObjectStore;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.time.Clock;
@@ -62,7 +63,7 @@ class EvidenceCleanup {
     private final Duration failedKeep;
     private final Duration orphanKeep;
 
-    EvidenceCleanup(EvidenceUploadRepository uploads, ObjectStore store, TransactionOperations transactions,
+    EvidenceCleanup(EvidenceUploadRepository uploads, @EvidenceStore ObjectStore store, TransactionOperations transactions,
             Clock clock,
             @Value("${tutorbridge.worker.evidence-cleanup.batch-size:100}") int batchSize,
             @Value("${tutorbridge.worker.evidence-cleanup.max-batches:20}") int maxBatches,

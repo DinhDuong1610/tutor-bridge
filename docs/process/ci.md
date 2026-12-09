@@ -13,7 +13,7 @@ Dặn agent bằng tài liệu là chưa đủ. CI chặn những gì bắt bu�
 | `backend-build` | Build, lint, unit test | Có, `backend.yml`. Lint là cảnh báo trình biên dịch tính như lỗi |
 | `backend-integration` | Test trên PostgreSQL thật, image `pgvector/pgvector:pg17` | Có, cùng job `backend-build` |
 | `migration-check` | Áp được từ DB trống và từ phiên bản trước | Một phần: từ DB trống. Từ phiên bản trước làm khi có bản phát hành đầu |
-| `architecture` | Mô-đun gọi ngược chiều, dùng `internal` của nhau (INV-82) | Có, `ArchitectureTest`. Chưa kiểm được SQL đọc bảng của mô-đun khác |
+| `architecture` | Mô-đun gọi ngược chiều, dùng `internal` của nhau (INV-82); bốn gói của `materials` dùng `internal` của nhau hoặc phụ thuộc vòng | Có, `ArchitectureTest` (bốn gói từ #330). Chưa kiểm được SQL đọc bảng của mô-đun hay gói khác |
 | `contract-check` | Code lệch OpenAPI; đổi phá vỡ không có phiên bản | Có: `oasdiff breaking` so `contracts/openapi.yaml` và `contracts/internal-openapi.yaml` với nhánh đích trong `repo.yml` (#40, #327), file chưa có ở nhánh đích thì bỏ qua; lỗi mức ERR thì chặn, cảnh báo chỉ in ra. Phản hồi khớp hợp đồng kiểm bằng `Contract.matches()` (công khai) và `Contract.matchesInternal()` (`/internal/v1`) trong test HTTP, chạy cùng `backend-build` (#47) |
 | `client-sync` | API client sinh ra lệch hợp đồng | Có, `frontend.yml` |
 | `mobile-build`, `web-build` | Build, lint, typecheck, test | Có, `frontend.yml`. Mobile bundle Android; web chạy Vitest từ #55 |

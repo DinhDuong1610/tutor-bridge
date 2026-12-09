@@ -64,7 +64,19 @@ Cập nhật khi đổi trạng thái. **Chưa vẽ** → **Nháp** → **Đã d
 | AD03 | Hàng chờ xác minh gia sư | Web | F01 | Chưa có | Đã duyệt v1, TBD còn mở | [40:435](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=40-435) (section), [đặc tả](screens/AD03.md) |
 | AD04 | Thẩm định hồ sơ và minh chứng | Web | F01 | Chưa có | Đã duyệt v1, TBD còn mở | [41:675](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=41-675) (section), [đặc tả](screens/AD04.md) |
 
-Số Issue lấy từ [kế hoạch Lát 1](../../plan/lat-1-ke-hoach.md). WEB01, WEB02 không thuộc 26 màn hình của Lát 1 ([r0a-scope](../../context/r0a-scope.md)), hiện là trang chờ; thiết kế khi đưa vào phạm vi.
+## Trạng thái màn hình Lát 2
+**Duyệt v1 (Đính, 09/12/2026, #325):** 7 màn Lát 2 theo đề xuất của agent, vẽ theo v2 "Xưởng hình giấy" trên trang `✦ Xưởng hình giấy / Final Unified System`. Tab Học liệu nằm trong chi tiết lớp của gia sư (Đính, 09/12/2026). Named version Figma đề xuất `Lát 2 v1 2026-12-09`, Đính lưu tay. Mỗi màn một section con, ảnh là cả section.
+
+| Mã | Màn hình | Kênh | Luồng | Issue giao diện | Thiết kế | Node |
+|---|---|---|---|---|---|---|
+| GS06 | Kho học liệu của lớp (tab Học liệu) | Android | F04 | #333 | Đã duyệt v1 | [212:526](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=212-526) (section), [đặc tả](screens/GS06.md) |
+| GS07 | Nguồn và quyền học liệu | Android | F04 | #333 | Đã duyệt v1; nút "Không dùng" chờ #352 | [212:527](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=212-527) (section), [đặc tả](screens/GS07.md) |
+| GS08 | Bối cảnh soạn bài | Android | F04 | #337 | Đã duyệt v1 | [212:528](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=212-528) (section), [đặc tả](screens/GS08.md) |
+| GS09 | Biên tập bản soạn và mở nguồn | Android | F04 | #337 | Đã duyệt v1; trang sửa hoạt động vẽ ở #337 | [212:529](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=212-529) (section), [đặc tả](screens/GS09.md) |
+| GS10 | Duyệt và công bố bài soạn | Android | F04 | #338 | Đã duyệt v1 | [212:530](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=212-530) (section), [đặc tả](screens/GS10.md) |
+| CL06 | Bài soạn đã công bố | Android | F04 | #338 | Đã duyệt v1 | [212:531](https://www.figma.com/design/uuEo9SH3LxWcFbbHHFFBgl?node-id=212-531) (section), [đặc tả](screens/CL06.md) |
+
+Số Issue lấy từ [kế hoạch Lát 1](../../plan/lat-1-ke-hoach.md) và [kế hoạch Lát 2](../../plan/lat-2-ke-hoach.md). WEB01, WEB02 không thuộc 26 màn hình của Lát 1 ([r0a-scope](../../context/r0a-scope.md)), hiện là trang chờ; thiết kế khi đưa vào phạm vi.
 
 ## Câu hỏi còn mở
 Theo dõi ở [sổ quyết định](../../decisions/decision-register.md), mục OP-16 đến OP-21. OP-17 đến OP-22 đã đóng; còn OP-16 (file logo).

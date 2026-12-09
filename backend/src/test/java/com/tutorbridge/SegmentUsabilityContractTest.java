@@ -118,6 +118,17 @@ class SegmentUsabilityContractTest {
     }
 
     @Test
+    void manual_drafting_needs_no_use_ai() throws IOException {
+        // Đính 09/12/2026 (#351 review, item B): a context for manual drafting sends nothing to AI.
+        assertThat(description("/classes/{classId}/preparation-contexts", "post"))
+                .contains("READ_DERIVATIVE for publication audience")
+                .contains("No USE_AI needed")
+                .doesNotContain("USE_AI for tutor");
+        assertThat(description("/classes/{classId}/ai-jobs", "post"))
+                .contains("The tutor needs USE_AI on every source of the context");
+    }
+
+    @Test
     void ready_needs_at_least_one_usable_segment() throws IOException {
         assertThat(description("/material-versions/{materialVersionId}/ready", "post"))
                 .contains("Segments marked not used do not block confirmation; when no segment is usable,"

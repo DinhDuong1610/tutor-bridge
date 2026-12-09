@@ -591,7 +591,7 @@ export interface paths {
         put?: never;
         /**
          * Freeze exact teaching context
-         * @description Max 5 distinct READY sources; same class; USE_AI for tutor and READ_DERIVATIVE for publication audience. Include only logs both teacher and parent confirmed, no dispute. Empty logs valid. Revalidate all source epochs, goal/session/log revisions at worker boundaries.
+         * @description Max 5 distinct READY sources; same class; READ_DERIVATIVE for publication audience. No USE_AI needed, since manual drafting sends no source to AI (Đính, 09/12/2026, Issue 352); createAiJob checks USE_AI. Include only logs both teacher and parent confirmed, no dispute. Empty logs valid. Revalidate all source epochs, goal/session/log revisions at worker boundaries.
          */
         post: operations["createContext"];
         delete?: never;
@@ -611,7 +611,7 @@ export interface paths {
         put?: never;
         /**
          * Queue one counted AI attempt
-         * @description AI defaults off until provider/model and real money cap configured. Atomically reserve class/day 5, tutor/day 20, budget and queue <=20; use Asia/Ho_Chi_Minh day. Deadline 120s including queue. Same receipt no extra attempt; an explicit new attempt counts. Never send private identity/contact to provider.
+         * @description AI defaults off until provider/model and real money cap configured. The tutor needs USE_AI on every source of the context, checked here and again at worker boundaries. Atomically reserve class/day 5, tutor/day 20, budget and queue <=20; use Asia/Ho_Chi_Minh day. Deadline 120s including queue. Same receipt no extra attempt; an explicit new attempt counts. Never send private identity/contact to provider.
          */
         post: operations["createAiJob"];
         delete?: never;

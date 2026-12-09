@@ -59,6 +59,8 @@ class FakeSpring:
     calls: list[Call] = field(default_factory=list)
     # operation -> statuses to answer before handling the call normally, consumed in order.
     inject: dict[str, list[int]] = field(default_factory=dict)
+    # operation -> how many answers to cut short: headers promise more bytes than are sent.
+    truncate: dict[str, int] = field(default_factory=dict)
     lock: threading.Lock = field(default_factory=threading.Lock)
     url: str = ""
 
@@ -170,6 +172,20 @@ def _handler(spring: FakeSpring) -> type[BaseHTTPRequestHandler]:
 
         def _serve(self) -> None:
             operation, task_id = self._route()
+            with spring.lock:
+                cut = spring.truncate.get(operation, 0) > 0
+                if cut:
+                    spring.truncate[operation] -= 1
+                    spring.calls.append(Call(operation, None, 200))
+            if cut:
+                length = int(self.headers.get("Content-Length") or 0)
+                self.rfile.read(length)
+                self.send_response(200)
+                self.send_header("Content-Length", "1000")
+                self.end_headers()
+                self.wfile.write(b'{"taskId"')
+                self.close_connection = True
+                return
             token = None
             if self.headers.get("Authorization") != f"Bearer {TOKEN}":
                 status, payload = 401, {"code": "UNAUTHORIZED"}

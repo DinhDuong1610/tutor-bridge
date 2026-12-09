@@ -10,11 +10,13 @@ exception message and never in repr() of the client.
 """
 
 import hashlib
+import http.client
 import json
 import tempfile
 import urllib.error
 import urllib.request
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from typing import IO, Any
 from uuid import UUID
 
@@ -114,10 +116,14 @@ class InternalClient:
         try:
             digest = hashlib.sha256()
             received = 0
-            with self._open("readTaskFile", request) as response:
+            with _network("readTaskFile"), self._open("readTaskFile", request) as response:
                 while received <= size:
                     chunk = response.read(min(CHUNK, size + 1 - received))
                     if not chunk:
+                        # read(n) returns short instead of raising when the connection drops: bytes
+                        # still owed by Content-Length mean a cut transfer, not a file that differs.
+                        if getattr(response, "length", None):
+                            raise Unavailable("readTaskFile", 200, "TRUNCATED")
                         break
                     received += len(chunk)
                     digest.update(chunk)
@@ -143,7 +149,7 @@ class InternalClient:
         return request
 
     def _json(self, operation: str, method: str, path: str, body: dict[str, Any]) -> tuple[int, Any]:
-        with self._open(operation, self._request(method, path, body)) as response:
+        with _network(operation), self._open(operation, self._request(method, path, body)) as response:
             status: int = response.status
             raw = response.read()
         if status == 204 or not raw:
@@ -160,9 +166,16 @@ class InternalClient:
             with e:
                 code = _problem_code(e)
             raise _error_for(operation, e.code, code) from None
-        except (OSError, TimeoutError) as e:
-            # URLError, connection refused or reset, DNS, read timeout. The message has no secret.
-            raise Unavailable(operation, None, type(e).__name__) from None
+
+
+@contextmanager
+def _network(operation: str) -> Iterator[None]:
+    """Connecting and reading the body alike: refused or reset connections, DNS, timeouts and a body
+    cut short (http.client.IncompleteRead, not an OSError) become Unavailable. Messages hold no secret."""
+    try:
+        yield
+    except (OSError, http.client.HTTPException) as e:
+        raise Unavailable(operation, None, type(e).__name__) from None
 
 
 def _parsed[T](operation: str, parse: Callable[[Any], T], data: Any) -> T:

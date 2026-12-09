@@ -315,6 +315,29 @@ def test_a_wrong_token_stops_the_worker_and_is_never_logged(
     assert TOKEN not in caplog.text
 
 
+def test_answers_cut_short_are_retried_and_never_stop_the_worker(spring: FakeSpring) -> None:
+    """A connection that drops in the middle of a body raises IncompleteRead, not an OSError."""
+    spring.truncate = {"claimTask": 2, "readTaskFile": 1, "submitExtraction": 1}
+    task_id = spring.add_task()
+    worker = Running(spring, returning(result()))
+    wait_until(lambda: spring.tasks[task_id].state == "COMPLETED")
+    assert worker.stop() is None
+    assert spring.tasks[task_id].token == 1
+    assert spring.truncate == {"claimTask": 0, "readTaskFile": 0, "submitExtraction": 0}
+
+
+def test_a_refused_file_request_fails_the_attempt_and_the_worker_goes_on(spring: FakeSpring) -> None:
+    task_id = spring.add_task()
+    spring.inject["readTaskFile"] = [400]
+    worker = Running(spring, returning(result()))
+    wait_until(lambda: spring.tasks[task_id].state == "COMPLETED")
+    assert worker.stop() is None
+    assert spring.tasks[task_id].history == [
+        (1, "failTask", "EXTRACTOR_ERROR", "QUEUED"),
+        (2, "submitExtraction", None, "COMPLETED"),
+    ]
+
+
 def test_server_errors_on_claim_back_off_and_recover(spring: FakeSpring) -> None:
     spring.inject["claimTask"] = [503, 503, 502]
     task_id = spring.add_task()

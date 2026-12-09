@@ -188,6 +188,10 @@ class Worker:
         except ChecksumMismatch:
             log.warning("task %s: file does not match the claim", task.task_id)
             return Failure(FailureCode.CHECKSUM_MISMATCH)
+        except Rejected as e:
+            # Reading the file broke the contract: a worker bug, retried by Spring as such.
+            log.error("task %s: file request refused (%s)", task.task_id, e)
+            return Failure(FailureCode.EXTRACTOR_ERROR)
         finally:
             if file is not None:
                 file.close()

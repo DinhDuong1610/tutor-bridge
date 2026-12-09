@@ -56,9 +56,9 @@ Giấy phép của các thành phần đóng gói cùng PDFium phải được �
 - Thời gian trích: PDF 50 trang khoảng 0,06 s, PDF 100 trang khoảng 0,11 s; tính cả tạo tiến trình con dưới 0,5 s. Mục tiêu NFR13 là p95 ≤ 60 giây.
 
 ## Hệ quả
-- PR code của #331 thêm `pypdfium2` và `pypdf` vào `ALLOWED`, ghi lý do và dẫn tới ADR này.
+- Đính duyệt ADR này cũng là đồng ý đưa `pypdfium2` và `pypdf` vào `ALLOWED`. PR code của #331 thêm hai gói, ghi lý do, dẫn tới ADR này; phiên bản cụ thể và giấy phép thành phần vẫn được rà ở PR đó.
 - `pypdf` có nhiều lỗ hổng kiểu treo hoặc tốn bộ nhớ khi đọc tệp độc. Với quy tắc chờ 14 ngày, bản vá có thể tới chậm tới 14 ngày. Trong khoảng đó, giới hạn của tiến trình con là lớp chặn chính: tệp độc chỉ làm tiến trình con chết, và tác vụ kết thúc với `EXTRACTOR_TIMEOUT` hoặc `EXTRACTOR_ERROR`.
 - Giới hạn bộ nhớ dùng `resource`, chỉ có trên Linux. Trên Windows chỉ có giới hạn thời gian, nên phải kiểm trên CI Linux.
 - Phải thử quy tắc "phải tự sửa thì từ chối" và danh sách `ACTIVE_CONTENT` trên PDF xuất từ Word, LibreOffice và Google Docs, để chắc không báo nhầm tệp thường.
 - Kiểm cấu trúc không thay cho quét mã độc thật. Việc quét mã độc vẫn phải có trước khi dùng dữ liệu thật (mục "Đã chốt" 3 của `docs/plan/lat-2-ke-hoach.md`).
-- Đổi thư viện trích xuất về sau cần ADR mới, vì `extraction_version` và các đoạn nguồn đã lưu phụ thuộc vào bộ trích xuất.
+- Đề xuất: đổi thư viện trích xuất về sau thì ghi ADR mới, vì các đoạn nguồn đã lưu và `extraction_version` gắn với bộ trích xuất cũ.

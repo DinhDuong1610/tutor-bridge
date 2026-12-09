@@ -18,6 +18,11 @@ trap 'rm -rf "$tmp"' EXIT
 if command -v oasdiff >/dev/null 2>&1; then
   run() { oasdiff "$@" "$tmp/base.yaml" "$tmp/head.yaml"; }
 else
+  # Without this, a stopped Docker daemon would be reported below as a breaking change.
+  if ! docker info >/dev/null 2>&1; then
+    echo "contract-check: no oasdiff on PATH and Docker is not reachable; start Docker or install oasdiff" >&2
+    exit 2
+  fi
   run() { docker run --rm -v "$tmp:/specs:ro" "$image" "$@" /specs/base.yaml /specs/head.yaml; }
 fi
 

@@ -445,7 +445,7 @@ export interface paths {
         };
         /**
          * Read extracted segments with original-view authorization
-         * @description Current membership, material state, grant expiry and epoch checked before text output. READ_DERIVATIVE alone does not grant raw text. The owning tutor sees every segment with usable; a grantee sees only usable segments (Issue
+         * @description Current membership, material state, grant expiry and epoch checked before text output. READ_DERIVATIVE alone does not grant raw text. The owning tutor sees every segment with usable; a grantee sees only usable segments (Issue 352).
          */
         get: operations["listSourceSegments"];
         put?: never;
@@ -465,7 +465,7 @@ export interface paths {
         };
         /**
          * Read one stable source locator
-         * @description Read one stable source locator. A segment marked not used (setSourceSegmentUsability) is 404 to anyone but the owning tutor (Issue
+         * @description Read one stable source locator. A segment marked not used (setSourceSegmentUsability) is 404 to anyone but the owning tutor (Issue 352).
          */
         get: operations["getSourceSegment"];
         put?: never;
@@ -486,7 +486,7 @@ export interface paths {
         get?: never;
         /**
          * Mark one extracted segment as not used, or use it again
-         * @description AC-UC10-02 (Issue #352, Đính 09/12/2026): the owning tutor marks a wrongly extracted segment, such as a broken formula, as not used, or undoes it with usable true. Only while the version is REVIEW, else 409 MATERIAL_NOT_IN_REVIEW. If-Match is the material version ETag (its revision); a change increments the revision and the answer carries the new ETag. Setting the value it already has changes nothing and keeps the revision. A segment marked not used is never cited (updatePlanDraft, approvePlanVersion) and is hidden from grantees (listSourceSegments, getSourceSegment). Idempotency (INV-20): the receipt payload is {segmentId, usable}; same key with another segment or value is 409.
+         * @description AC-UC10-02 (Issue 352, Đính 09/12/2026): the owning tutor marks a wrongly extracted segment, such as a broken formula, as not used, or undoes it with usable true. Only while the version is REVIEW, else 409 MATERIAL_NOT_IN_REVIEW. If-Match is the material version ETag (its revision); a change increments the revision and the answer carries the new ETag. Setting the value it already has changes nothing and keeps the revision. A segment marked not used is never cited (updatePlanDraft, approvePlanVersion) and is hidden from grantees (listSourceSegments, getSourceSegment). Idempotency (INV-20): the receipt payload is {segmentId, usable}; same key with another segment or value is 409.
          */
         put: operations["setSourceSegmentUsability"];
         post?: never;
@@ -507,7 +507,7 @@ export interface paths {
         put?: never;
         /**
          * Confirm extraction and source rights
-         * @description Require REVIEW state, readable text, PDF <=100 pages, <=200000 extracted characters, no unsupported input. Teacher confirms math/text and rights. Index readiness tracked by extraction configuration. Segments marked not used do not block confirmation; when no segment is usable, 422 NO_USABLE_SEGMENT (Issue
+         * @description Require REVIEW state, readable text, PDF <=100 pages, <=200000 extracted characters, no unsupported input. Teacher confirms math/text and rights. Index readiness tracked by extraction configuration. Segments marked not used do not block confirmation; when no segment is usable, 422 NO_USABLE_SEGMENT (Issue 352).
          */
         post: operations["markMaterialReady"];
         delete?: never;
@@ -523,7 +523,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Read who may use one material version
+         * @description Owning tutor only (GS07, Issue 352, Đính 09/12/2026); anyone else gets 404. Lists the grants that are in force now: not revoked and not expired. After revokeMaterial the list is empty. One item per capability, so one audience may appear several times.
+         */
+        get: operations["listMaterialGrants"];
         put?: never;
         /**
          * Grant one explicit source capability
@@ -695,7 +699,7 @@ export interface paths {
         head?: never;
         /**
          * Save exact draft revision
-         * @description Only DRAFT mutable with If-Match; approved content immutable. Preserve typed input on validation errors. Validate citations same class/version/segment. A citation of a segment marked not used is 422 SOURCE_SEGMENT_NOT_USABLE (Issue
+         * @description Only DRAFT mutable with If-Match; approved content immutable. Preserve typed input on validation errors. Validate citations same class/version/segment. A citation of a segment marked not used is 422 SOURCE_SEGMENT_NOT_USABLE (Issue 352). Source removal must also remove dependent text and be re-reviewed.
          */
         patch: operations["updatePlanDraft"];
         trace?: never;
@@ -711,7 +715,7 @@ export interface paths {
         put?: never;
         /**
          * Approve exact reviewed content version
-         * @description Lock plan/version then source ids ascending; validate goal/current membership, source state/capabilities/epoch, warnings and activity sum=class duration. A citation of a segment marked not used is 422 SOURCE_SEGMENT_NOT_USABLE (Issue
+         * @description Lock plan/version then source ids ascending; validate goal/current membership, source state/capabilities/epoch, warnings and activity sum=class duration. A citation of a segment marked not used is 422 SOURCE_SEGMENT_NOT_USABLE (Issue 352). Approval does not publish.
          */
         post: operations["approvePlanVersion"];
         delete?: never;
@@ -2670,6 +2674,12 @@ export interface components {
             state: "UPLOADING" | "PROCESSING" | "REVIEW" | "READY" | "FAILED" | "REVOKED" | "DELETED";
             capabilities: components["schemas"]["Capabilities"];
             failureCode: string | null;
+            /** @enum {string} */
+            mediaType: "application/pdf" | "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+            /** @description Pages of a PDF once extracted; null for DOCX and before extraction (GS06, GS07; Issue 352). */
+            pageCount: number | null;
+            /** @description Extracted segments; null until extraction finishes. The owning tutor counts every segment, anyone else only the usable ones (Issue 352). */
+            segmentCount: number | null;
         };
         MaterialPage: {
             items: components["schemas"]["MaterialVersion"][];
@@ -2720,6 +2730,17 @@ export interface components {
             capability: "VIEW_ORIGINAL" | "DOWNLOAD_ORIGINAL" | "USE_AI" | "READ_DERIVATIVE";
             /** Format: int64 */
             accessEpoch: number;
+            /**
+             * Format: uuid
+             * @description The account for audience ACCOUNT, else null.
+             */
+            accountId: string | null;
+            /** Format: date-time */
+            expiresAt: string | null;
+        };
+        GrantPage: {
+            items: components["schemas"]["Grant"][];
+            nextCursor: string | null;
         };
         ContextInput: {
             /** Format: uuid */
@@ -4950,6 +4971,45 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MaterialVersion"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            500: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    listMaterialGrants: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                materialVersionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    /** @description Strong version ETag */
+                    ETag?: string;
+                    "Cache-Control"?: "private, no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrantPage"];
                 };
             };
             400: components["responses"]["Problem"];

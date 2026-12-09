@@ -1597,7 +1597,7 @@ paths:
       description: Current membership, material state, grant expiry and epoch checked
         before text output. READ_DERIVATIVE alone does not grant raw text. The owning
         tutor sees every segment with usable; a grantee sees only usable segments
-        (Issue #352).
+        (Issue 352).
       tags:
       - TX15
       x-authorization: TUTOR source owner/reviewer or VIEW_ORIGINAL grantee
@@ -1654,7 +1654,7 @@ paths:
       operationId: getSourceSegment
       summary: Read one stable source locator
       description: Read one stable source locator. A segment marked not used (setSourceSegmentUsability)
-        is 404 to anyone but the owning tutor (Issue #352).
+        is 404 to anyone but the owning tutor (Issue 352).
       tags:
       - TX15
       x-authorization: VIEW_ORIGINAL or owning TUTOR
@@ -1708,7 +1708,7 @@ paths:
     put:
       operationId: setSourceSegmentUsability
       summary: Mark one extracted segment as not used, or use it again
-      description: 'AC-UC10-02 (Issue #352, Đính 09/12/2026): the owning tutor marks
+      description: 'AC-UC10-02 (Issue 352, Đính 09/12/2026): the owning tutor marks
         a wrongly extracted segment, such as a broken formula, as not used, or undoes
         it with usable true. Only while the version is REVIEW, else 409 MATERIAL_NOT_IN_REVIEW.
         If-Match is the material version ETag (its revision); a change increments
@@ -1787,7 +1787,7 @@ paths:
         extracted characters, no unsupported input. Teacher confirms math/text and
         rights. Index readiness tracked by extraction configuration. Segments marked
         not used do not block confirmation; when no segment is usable, 422 NO_USABLE_SEGMENT
-        (Issue #352).
+        (Issue 352).
       tags:
       - TX08
       x-authorization: Owning class TUTOR
@@ -1851,6 +1851,64 @@ paths:
             schema:
               $ref: '#/components/schemas/ReadyInput'
   /material-versions/{materialVersionId}/grants:
+    get:
+      operationId: listMaterialGrants
+      summary: Read who may use one material version
+      description: 'Owning tutor only (GS07, Issue 352, Đính 09/12/2026); anyone else
+        gets 404. Lists the grants that are in force now: not revoked and not expired.
+        After revokeMaterial the list is empty. One item per capability, so one audience
+        may appear several times.'
+      tags:
+      - TX08
+      x-authorization: Owning class TUTOR only; anyone else gets 404.
+      x-transaction: TX08
+      parameters:
+      - name: materialVersionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            ETag:
+              description: Strong version ETag
+              schema:
+                type: string
+            Cache-Control:
+              schema:
+                const: private, no-store
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GrantPage'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '412':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/Problem'
+        '500':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
     post:
       operationId: grantMaterial
       summary: Grant one explicit source capability
@@ -2441,7 +2499,7 @@ paths:
       description: Only DRAFT mutable with If-Match; approved content immutable. Preserve
         typed input on validation errors. Validate citations same class/version/segment.
         A citation of a segment marked not used is 422 SOURCE_SEGMENT_NOT_USABLE
-        (Issue #352). Source removal must also remove dependent text and be re-reviewed.
+        (Issue 352). Source removal must also remove dependent text and be re-reviewed.
       tags:
       - TX12
       x-authorization: Class TUTOR only
@@ -2511,7 +2569,7 @@ paths:
       description: Lock plan/version then source ids ascending; validate goal/current
         membership, source state/capabilities/epoch, warnings and activity sum=class
         duration. A citation of a segment marked not used is 422 SOURCE_SEGMENT_NOT_USABLE
-        (Issue #352). Approval does not publish.
+        (Issue 352). Approval does not publish.
       tags:
       - TX13
       x-authorization: Class TUTOR only
@@ -10304,6 +10362,26 @@ components:
           - string
           - 'null'
           maxLength: 100
+        mediaType:
+          type: string
+          enum:
+          - application/pdf
+          - application/vnd.openxmlformats-officedocument.wordprocessingml.document
+        pageCount:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+          maximum: 100
+          description: Pages of a PDF once extracted; null for DOCX and before extraction
+            (GS06, GS07; Issue 352).
+        segmentCount:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          description: Extracted segments; null until extraction finishes. The owning
+            tutor counts every segment, anyone else only the usable ones (Issue 352).
       required:
       - id
       - classId
@@ -10315,6 +10393,9 @@ components:
       - state
       - capabilities
       - failureCode
+      - mediaType
+      - pageCount
+      - segmentCount
     MaterialPage:
       type: object
       additionalProperties: false
@@ -10457,12 +10538,42 @@ components:
           type: integer
           minimum: 1
           format: int64
+        accountId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: The account for audience ACCOUNT, else null.
+        expiresAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
       required:
       - id
       - materialVersionId
       - audience
       - capability
       - accessEpoch
+      - accountId
+      - expiresAt
+    GrantPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Grant'
+          maxItems: 50
+        nextCursor:
+          type:
+          - string
+          - 'null'
+          maxLength: 500
+      required:
+      - items
+      - nextCursor
     ContextInput:
       type: object
       additionalProperties: false

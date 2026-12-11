@@ -57,10 +57,12 @@ Mỗi bước khoảng 2 tuần, vì giờ đã nhân 2. Tết Nguyên đán 202
    - Bốn gói chưa có trong `module-map` và `conventions`: #330 thêm luật ArchUnit cho ranh giới bốn gói và ghi vào `module-map`.
 2. **Tải nội dung học liệu** (#326): giống #159 của minh chứng: PUT nội dung qua backend sau `ObjectStore`, có `Idempotency-Key`, 409 khi ticket hết hạn hoặc đã đóng.
 3. **Kiểm tệp:** chỉ kiểm cấu trúc như #12 (loại, kích thước, PDF có văn bản, không macro, không mã hóa). Quét mã độc thật để tới trước khi dùng dữ liệu thật.
+4. **File hợp đồng nội bộ** (#327, Đính chốt 09/12/2026): `contracts/internal-openapi.yaml`, tách khỏi API công khai.
+5. **Thư viện trích xuất PDF, DOCX** (#331): Huy chọn `pypdfium2` trích chữ PDF, `pypdf` kiểm cấu trúc PDF, thư viện chuẩn đọc DOCX, chạy trong tiến trình con; quy tắc trích xuất Đính chốt ngày 10/12/2026. Xem [ADR-0012](../decisions/adr/0012-thu-vien-trich-xuat-worker.md).
 
 ## Câu hỏi TBD
-1. **File hợp đồng nội bộ** (#327): file riêng hay chung `contracts/openapi.yaml`? Huy đề xuất, Đính duyệt.
-2. **Thư viện trích xuất PDF, DOCX** (#331): Huy chọn.
+1. ~~**File hợp đồng nội bộ** (#327)~~: đã chốt, xem mục 4 phía trên.
+2. ~~**Thư viện trích xuất PDF, DOCX** (#331)~~: đã chốt, xem mục 5 phía trên.
 3. **Phản hồi khi AI tắt** (#335): `getAiAvailability` đã có trong hợp đồng; còn cần tra phản hồi của `createAiJob` khi AI tắt đã đủ chưa. Huy tra rồi đề xuất.
 
 ## Rủi ro kế hoạch

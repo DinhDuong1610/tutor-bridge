@@ -1,11 +1,13 @@
-package com.tutorbridge.identity.internal;
+package com.tutorbridge.platform.internal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.tutorbridge.platform.api.ObjectStore;
 import java.io.ByteArrayInputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -17,7 +19,7 @@ class LocalObjectStoreTest {
     Path dir;
 
     private LocalObjectStore store() {
-        return new LocalObjectStore(new EvidenceStoreProperties(dir.toString()));
+        return new LocalObjectStore(dir, "test.dir");
     }
 
     private long staged() throws Exception {
@@ -26,13 +28,31 @@ class LocalObjectStoreTest {
         }
     }
 
+    /** #330: each module's orphan sweep lists only its own store, so it never sees another module's bytes. */
     @Test
-    void the_app_refuses_to_start_without_a_directory() {
-        for (String missing : new String[] {null, "", "  "}) {
-            assertThatThrownBy(() -> new EvidenceStoreProperties(missing))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("TB_EVIDENCE_DIR");
+    void two_stores_in_two_directories_do_not_see_each_others_keys() throws Exception {
+        ObjectStore evidence = ObjectStore.local(dir.resolve("evidence"), "test.evidence");
+        ObjectStore materials = ObjectStore.local(dir.resolve("materials"), "test.materials");
+        String key = UUID.randomUUID().toString();
+        try (ObjectStore.Staged staged = materials.stage(new ByteArrayInputStream(new byte[] {1}), 1)) {
+            staged.commit(key);
         }
+        Instant later = Instant.now().plusSeconds(60);
+        try (var evidenceKeys = evidence.keysWrittenBefore(later);
+                var materialKeys = materials.keysWrittenBefore(later)) {
+            assertThat(evidenceKeys).isEmpty();
+            assertThat(materialKeys).containsExactly(key);
+        }
+        assertThat(evidence.exists(key)).isFalse();
+        evidence.delete(key);
+        assertThat(materials.exists(key)).isTrue();
+    }
+
+    @Test
+    void a_directory_that_cannot_be_created_names_the_setting_not_the_path() throws Exception {
+        Path file = Files.writeString(dir.resolve("a-file"), "x");
+        assertThatThrownBy(() -> ObjectStore.local(file.resolve("store"), "tutorbridge.test.dir"))
+                .hasMessage("tutorbridge.test.dir is not writable");
     }
 
     @Test

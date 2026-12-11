@@ -31,11 +31,16 @@ import tools.jackson.databind.json.JsonMapper;
  *         .andExpect(status().isOk())
  *         .andExpect(Contract.matches());
  * }</pre>
+ *
+ * <p>Calls of the Python worker under {@code /internal/v1} are checked the same way against
+ * {@code contracts/internal-openapi.yaml} with {@link #matchesInternal()}.
  */
 public final class Contract {
 
     static final Path FILE = Path.of("../contracts/openapi.yaml");
+    static final Path INTERNAL_FILE = Path.of("../contracts/internal-openapi.yaml");
     private static final String PREFIX = "/api/v1";
+    static final String INTERNAL_PREFIX = "/internal/v1";
     private static final String IRI = "https://contract.tutorbridge.invalid/openapi.json";
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final String OPERATION_ID = "X-Operation-Id";
@@ -44,14 +49,23 @@ public final class Contract {
 
     private static final Contract INSTANCE = load(FILE);
 
+    /** Loaded on first use, so a test run that never calls /internal/v1 does not read the file. */
+    private static final class Internal {
+        static final Contract INSTANCE = load(INTERNAL_FILE, INTERNAL_PREFIX);
+    }
+
     private record Operation(String template, Pattern pattern, int params, JsonNode node, String pointer) {}
 
     private final JsonNode root;
+    private final String name;
+    private final String prefix;
     private final SchemaRegistry schemas;
     private final List<Operation> operations;
 
-    private Contract(JsonNode root) {
+    private Contract(JsonNode root, String name, String prefix) {
         this.root = root;
+        this.name = name;
+        this.prefix = prefix;
         String json = JSON.writeValueAsString(root);
         this.schemas = SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12,
                 builder -> builder.schemas(Map.of(IRI, json)));
@@ -71,13 +85,18 @@ public final class Contract {
     }
 
     static Contract load(Path file) {
+        return load(file, PREFIX);
+    }
+
+    /** A contract whose paths sit under {@code prefix}, such as /internal/v1. */
+    static Contract load(Path file, String prefix) {
         try {
             // Jackson's YAML tree keeps an alias such as *id001 as its name; snakeyaml-engine resolves it.
             Object yaml = new org.snakeyaml.engine.v2.api.Load(
                     org.snakeyaml.engine.v2.api.LoadSettings.builder().setAllowRecursiveKeys(false)
                             .setMaxAliasesForCollections(1000).build())
                     .loadFromString(java.nio.file.Files.readString(file, StandardCharsets.UTF_8));
-            return new Contract(JSON.valueToTree(yaml));
+            return new Contract(JSON.valueToTree(yaml), "contracts/" + file.getFileName(), prefix);
         } catch (RuntimeException | java.io.IOException e) {
             throw new IllegalStateException("Cannot read the contract " + file.toAbsolutePath(), e);
         }
@@ -85,6 +104,11 @@ public final class Contract {
 
     public static ResultMatcher matches() {
         return INSTANCE::check;
+    }
+
+    /** Like {@link #matches()}, for a call of the worker under /internal/v1. */
+    public static ResultMatcher matchesInternal() {
+        return Internal.INSTANCE::check;
     }
 
     /**
@@ -101,18 +125,15 @@ public final class Contract {
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
         }
-        List<String> violations = INSTANCE.violations(method, requestPath, response);
-        if (!violations.isEmpty()) {
-            throw new AssertionError("Response breaks contracts/openapi.yaml:\n  " + String.join("\n  ", violations));
-        }
+        INSTANCE.fail(INSTANCE.violations(method, requestPath, response));
     }
 
     /** The violations of one response; empty when it follows the contract. */
     List<String> violations(String method, String requestPath, MockHttpServletResponse response) {
-        if (!requestPath.startsWith(PREFIX + "/")) {
-            return List.of("Path is outside " + PREFIX + ": " + requestPath);
+        if (!requestPath.startsWith(prefix + "/")) {
+            return List.of("Path is outside " + prefix + ": " + requestPath);
         }
-        String key = method + " " + requestPath.substring(PREFIX.length());
+        String key = method + " " + requestPath.substring(prefix.length());
         Optional<Operation> found = operations.stream().filter(o -> o.pattern().matcher(key).matches()).findFirst();
         if (found.isEmpty()) {
             return List.of("No operation in the contract for " + key);
@@ -177,9 +198,12 @@ public final class Contract {
 
     private void check(MvcResult result) {
         var request = result.getRequest();
-        List<String> violations = violations(request.getMethod(), request.getRequestURI(), result.getResponse());
+        fail(violations(request.getMethod(), request.getRequestURI(), result.getResponse()));
+    }
+
+    private void fail(List<String> violations) {
         if (!violations.isEmpty()) {
-            throw new AssertionError("Response breaks contracts/openapi.yaml:\n  " + String.join("\n  ", violations));
+            throw new AssertionError("Response breaks " + name + ":\n  " + String.join("\n  ", violations));
         }
     }
 

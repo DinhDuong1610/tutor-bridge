@@ -6,6 +6,7 @@ import com.tutorbridge.platform.api.ApiException.FieldProblem;
 import com.tutorbridge.platform.api.CommandReceipts;
 import com.tutorbridge.platform.api.CommandReceipts.Receipt;
 import com.tutorbridge.platform.api.IdempotencyKey;
+import com.tutorbridge.platform.api.ObjectStore;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -67,7 +68,7 @@ public class EvidenceUploads {
     private final Clock clock;
     private final IdGenerator ids;
 
-    EvidenceUploads(EvidenceUploadRepository uploads, ObjectStore store, EvidenceScanner scanner,
+    EvidenceUploads(EvidenceUploadRepository uploads, @EvidenceStore ObjectStore store, EvidenceScanner scanner,
             CommandReceipts receipts, TransactionOperations transactions, Clock clock, IdGenerator ids) {
         this.uploads = uploads;
         this.store = store;

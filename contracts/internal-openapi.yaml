@@ -1,0 +1,524 @@
+openapi: 3.1.1
+info:
+  title: TutorBridge internal API for the Python worker
+  version: 0.1.0
+  description: |
+    Contract of #327. Not reachable from the Internet; only the Python worker calls it
+    (ADR-0005). The worker holds no DB credentials and never decides permissions: Spring checks the
+    task, the source state, grants and access_epoch at every call and returns 404 or 409 otherwise.
+    Every write carries the fencingToken handed out by claim; a stale token is rejected (TX11), so a
+    late result never overwrites newer state.
+
+    Lat 2 uses only EXTRACTION tasks (TX08). PLAN_DRAFT exists so the claim shape does not change when AI
+    is turned on; while ai_policies.enabled is false no PLAN_DRAFT task is ever handed out. The context and
+    result operations for PLAN_DRAFT are TBD and not in this draft.
+
+    Decided by Dinh on #327 (09/12/2026):
+    1. EXTRACTION tasks live in a new table worker_tasks (lease, fencing, deadline), migration V25 after
+       #352 (V24); PLAN_DRAFT keeps the lease of ai_jobs and worker_slots. claimTask reads both.
+    2. Service token: Spring keeps only SHA-256 hashes in configuration; a separate filter chain for
+       /internal/v1 accepts no user session.
+    3. EXTRACTOR_TIMEOUT and EXTRACTOR_ERROR queue the task again, at most 2 more attempts; every other
+       failure code fails the material version at once (failTask).
+servers:
+- url: http://ai-internal.example.invalid/internal/v1
+  description: Placeholder; private network only
+security:
+- serviceAuth: []
+tags:
+- name: TX08
+  description: Extraction of a material version
+- name: TX11
+  description: Worker lease and fencing
+paths:
+  /tasks/claim:
+    post:
+      operationId: claimTask
+      summary: Claim the oldest queued task of the given kinds
+      description: |
+        FOR UPDATE SKIP LOCKED inside Spring. On success the task is RUNNING for this worker, its
+        fencingToken is one higher than before and its lease ends at leaseUntil. 204 when nothing
+        is queued; the worker waits before asking again. Claim is not idempotent: a worker that loses
+        the answer lets the lease run out and the task is claimed again with a new token.
+      tags:
+      - TX11
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClaimInput'
+      responses:
+        '200':
+          description: Task claimed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimedTask'
+        '204':
+          description: No queued task of these kinds
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '500':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /tasks/{taskId}/heartbeat:
+    post:
+      operationId: heartbeatTask
+      summary: Extend the lease of a running task
+      description: |
+        409 STALE_FENCING when another claim has taken the task; 409 TASK_CLOSED when the task ended,
+        was cancelled, timed out or its source was revoked. On 409 the worker stops at once and sends
+        nothing more for this task.
+      tags:
+      - TX11
+      parameters:
+      - $ref: '#/components/parameters/TaskId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FencedInput'
+      responses:
+        '200':
+          description: Lease extended
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lease'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '500':
+          $ref: '#/components/responses/Problem'
+  /tasks/{taskId}/file:
+    get:
+      operationId: readTaskFile
+      summary: Stream the stored file of an EXTRACTION task
+      description: |
+        Spring reads the object through ObjectStore and streams it; the worker never gets an object-store
+        URL or credentials. Checked like a write: fencing, task state and source state. The worker
+        verifies size and SHA-256 against the claim before parsing.
+      tags:
+      - TX08
+      parameters:
+      - $ref: '#/components/parameters/TaskId'
+      - $ref: '#/components/parameters/FencingToken'
+      responses:
+        '200':
+          description: Original bytes
+          content:
+            application/pdf:
+              schema:
+                type: string
+                contentMediaType: application/pdf
+            application/vnd.openxmlformats-officedocument.wordprocessingml.document:
+              schema:
+                type: string
+                contentMediaType: application/vnd.openxmlformats-officedocument.wordprocessingml.document
+        '401':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '500':
+          $ref: '#/components/responses/Problem'
+  /tasks/{taskId}/extraction:
+    put:
+      operationId: submitExtraction
+      summary: Submit the segments of an EXTRACTION task
+      description: |
+        Ends the task. Spring checks fencing, task state, the source state and access_epoch again, writes
+        source_segments and moves the material version from PROCESSING to REVIEW in one commit. The tutor
+        still has to review text and math before READY (markMaterialReady). Sending the same body again
+        with the same token returns the same 200 (retry after a lost answer); a different body with the same token
+        after the task ended returns 409 TASK_CLOSED and changes nothing. Every segment is stored as usable;
+        marking a segment unusable is a tutor action in REVIEW (#352). Totals must match the
+        segments: extractedCharacters is the sum of segment text lengths, at most 200000. Lengths count
+        Unicode code points of the text as sent, like JSON Schema maxLength and the rest of the backend
+        (codePointCount), never UTF-16 units: a math letter such as U+1D465 counts once. Whitespace
+        counts too (Dinh, #331, 10/12/2026), including separators the extractor inserts.
+      tags:
+      - TX08
+      parameters:
+      - $ref: '#/components/parameters/TaskId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExtractionResult'
+      responses:
+        '200':
+          description: Segments stored, material version in REVIEW
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskOutcome'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '413':
+          $ref: '#/components/responses/Problem'
+        '500':
+          $ref: '#/components/responses/Problem'
+  /tasks/{taskId}/failure:
+    put:
+      operationId: failTask
+      summary: End a task with a typed failure
+      description: |
+        Ends this attempt; no segment is written. Same fencing checks as a result.
+        EXTRACTOR_TIMEOUT and EXTRACTOR_ERROR are faults of the worker, not of the file: Spring queues the
+        task again (state QUEUED, a new claim gets a higher fencingToken) at most 2 more times, and the
+        material version stays PROCESSING. When no attempt is left, and for every other code at once, the
+        task and the material version become FAILED with this code.
+        Sending the same body again with the same token returns the same 200; a different body with the
+        same token after the attempt ended returns 409 TASK_CLOSED and changes nothing.
+      tags:
+      - TX08
+      - TX11
+      parameters:
+      - $ref: '#/components/parameters/TaskId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskFailure'
+      responses:
+        '200':
+          description: Task failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskOutcome'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '500':
+          $ref: '#/components/responses/Problem'
+components:
+  securitySchemes:
+    serviceAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque service token
+      description: |
+        Service token of the worker, at least 256 random bits, sent as Authorization: Bearer.
+        The worker reads it from TB_INTERNAL_TOKEN. Spring keeps no token, only the lowercase hex
+        SHA-256 of its UTF-8 bytes in TB_INTERNAL_TOKEN_HASHES (comma separated, no table); two hashes
+        may be valid during rotation (add the new hash, switch the worker, drop the old hash). Not to
+        be confused with TB_WORKER_ENABLED, the mail and notification role inside Spring.
+        A user session is rejected here and a service token is rejected under /api/v1. The token is
+        never logged; logs name the worker by workerId only.
+
+        Local run: generate a token with `openssl rand -base64 32`, its hash with
+        `printf %s "$TOKEN" | openssl dgst -sha256 -r | cut -d' ' -f1`, and put both in .env (never
+        committed; .env.example has only empty placeholders). Use a fresh token per environment.
+  parameters:
+    TaskId:
+      name: taskId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    FencingToken:
+      name: X-Fencing-Token
+      in: header
+      required: true
+      schema:
+        $ref: '#/components/schemas/FencingToken'
+  responses:
+    Problem:
+      description: Typed error. Never includes source content. 404 also when the task is not this kind.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    TaskKind:
+      type: string
+      enum:
+      - EXTRACTION
+      - PLAN_DRAFT
+    FencingToken:
+      type: integer
+      format: int64
+      minimum: 1
+    WorkerId:
+      type: string
+      minLength: 1
+      maxLength: 100
+      pattern: ^[A-Za-z0-9._-]+$
+      description: Names the worker instance in logs and in the task row; not a credential.
+    ClaimInput:
+      type: object
+      additionalProperties: false
+      properties:
+        workerId:
+          $ref: '#/components/schemas/WorkerId'
+        kinds:
+          type: array
+          minItems: 1
+          maxItems: 2
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/TaskKind'
+      required:
+      - workerId
+      - kinds
+    FencedInput:
+      type: object
+      additionalProperties: false
+      properties:
+        fencingToken:
+          $ref: '#/components/schemas/FencingToken'
+      required:
+      - fencingToken
+    Lease:
+      type: object
+      additionalProperties: false
+      properties:
+        leaseUntil:
+          type: string
+          format: date-time
+        deadlineAt:
+          type: string
+          format: date-time
+      required:
+      - leaseUntil
+      - deadlineAt
+    ClaimedTask:
+      type: object
+      additionalProperties: false
+      properties:
+        taskId:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/TaskKind'
+        fencingToken:
+          $ref: '#/components/schemas/FencingToken'
+        leaseUntil:
+          type: string
+          format: date-time
+        deadlineAt:
+          type: string
+          format: date-time
+          description: Hard end. After it Spring ends the task with TIMED_OUT and rejects any result.
+        extraction:
+          oneOf:
+          - $ref: '#/components/schemas/ExtractionSubject'
+          - type: 'null'
+          description: Present exactly when kind is EXTRACTION.
+      required:
+      - taskId
+      - kind
+      - fencingToken
+      - leaseUntil
+      - deadlineAt
+      - extraction
+    ExtractionSubject:
+      type: object
+      additionalProperties: false
+      description: Only identifiers and declared file facts; no title, class, tutor or family data.
+      properties:
+        materialVersionId:
+          type: string
+          format: uuid
+        mediaType:
+          type: string
+          enum:
+          - application/pdf
+          - application/vnd.openxmlformats-officedocument.wordprocessingml.document
+        sizeBytes:
+          type: integer
+          minimum: 1
+          maximum: 10485760
+        sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        limits:
+          $ref: '#/components/schemas/ExtractionLimits'
+      required:
+      - materialVersionId
+      - mediaType
+      - sizeBytes
+      - sha256
+      - limits
+    ExtractionLimits:
+      type: object
+      additionalProperties: false
+      description: Sent by Spring so the worker never hard-codes them (INV-31 style); values of TX08.
+      properties:
+        maxPdfPages:
+          type: integer
+          minimum: 1
+          maximum: 100
+        maxCharacters:
+          type: integer
+          minimum: 1
+          maximum: 200000
+      required:
+      - maxPdfPages
+      - maxCharacters
+    ExtractionResult:
+      type: object
+      additionalProperties: false
+      properties:
+        fencingToken:
+          $ref: '#/components/schemas/FencingToken'
+        extractionVersion:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Extractor and library versions, stored in material_versions.extraction_version.
+        pdfPages:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+          maximum: 100
+          description: Required for a PDF, null for a DOCX.
+        extractedCharacters:
+          type: integer
+          minimum: 1
+          maximum: 200000
+        segments:
+          type: array
+          minItems: 1
+          maxItems: 2000
+          description: The limit of 2000 items is proposed on #327; #331 checks it against real files. In reading order; ordinal starts at 1 without gaps.
+          items:
+            $ref: '#/components/schemas/ExtractedSegment'
+      required:
+      - fencingToken
+      - extractionVersion
+      - pdfPages
+      - extractedCharacters
+      - segments
+    ExtractedSegment:
+      type: object
+      additionalProperties: false
+      properties:
+        ordinal:
+          type: integer
+          minimum: 1
+        locator:
+          type: string
+          minLength: 1
+          maxLength: 300
+          description: Where the text is in the file, e.g. a page number for a PDF or a heading and paragraph for a DOCX.
+        text:
+          type: string
+          minLength: 1
+          maxLength: 200000
+      required:
+      - ordinal
+      - locator
+      - text
+    TaskFailure:
+      type: object
+      additionalProperties: false
+      properties:
+        fencingToken:
+          $ref: '#/components/schemas/FencingToken'
+        code:
+          $ref: '#/components/schemas/TaskFailureCode'
+        extractionVersion:
+          type:
+          - string
+          - 'null'
+          maxLength: 100
+      required:
+      - fencingToken
+      - code
+      - extractionVersion
+    TaskFailureCode:
+      type: string
+      description: |
+        Rejections of TX08 the tutor can act on, then worker-side faults (retried, see failTask). NO_TEXT
+        means the PDF needs OCR, which R0 does not do: a page has text with at least 50 characters that
+        are not whitespace, and the file is refused when more than half of its pages have less
+        (Dinh, #331, 10/12/2026). An encrypted PDF is ENCRYPTED even with only an owner password.
+      enum:
+      - MEDIA_MISMATCH
+      - CORRUPT
+      - ENCRYPTED
+      - ACTIVE_CONTENT
+      - NO_TEXT
+      - TOO_MANY_PAGES
+      - TOO_MANY_CHARACTERS
+      - ARCHIVE_LIMIT
+      - CHECKSUM_MISMATCH
+      - EXTRACTOR_TIMEOUT
+      - EXTRACTOR_ERROR
+    TaskOutcome:
+      type: object
+      additionalProperties: false
+      properties:
+        taskId:
+          type: string
+          format: uuid
+        state:
+          type: string
+          description: QUEUED only after failTask with EXTRACTOR_TIMEOUT or EXTRACTOR_ERROR while attempts are left.
+          enum:
+          - COMPLETED
+          - FAILED
+          - QUEUED
+      required:
+      - taskId
+      - state
+    Problem:
+      type: object
+      additionalProperties: false
+      description: Same shape as the Problem of contracts/openapi.yaml.
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+          maxLength: 200
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        code:
+          type: string
+          maxLength: 100
+        detail:
+          type: string
+          maxLength: 2000
+        traceId:
+          type: string
+          maxLength: 100
+      required:
+      - type
+      - title
+      - status
+      - code
+      - detail
+      - traceId

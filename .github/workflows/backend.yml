@@ -8,6 +8,7 @@ on:
     paths: &backend-paths
       - backend/**
       - contracts/openapi.yaml
+      - contracts/internal-openapi.yaml
       - infra/db-init/**
       - docs/appendix/g3_ky_thuat_v0_1/sql/**
       - docs/design/migrations-proposed/**
